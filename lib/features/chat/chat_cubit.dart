@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -112,6 +113,18 @@ class ChatCubit extends Cubit<ChatState> {
   String _workspaceContext = '';
   List<ai.AiMessage>? _lastBaseMessages;
   List<ai.AiMessage>? _pendingPrefix;
+
+  /// 用户点了「停止生成」：本轮按未完成处理，不执行工具。
+  bool _stopRequested = false;
+  Completer<void>? _stopWaiter;
+
+  /// 停止当前这一轮生成，已生成的部分文本会保留。
+  void stop() {
+    if (!state.sending) return;
+    _stopRequested = true;
+    final waiter = _stopWaiter;
+    if (waiter != null && !waiter.isCompleted) waiter.complete();
+  }
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, error: null));
@@ -243,6 +256,8 @@ class ChatCubit extends Cubit<ChatState> {
     final content = text.trim();
     if (content.isEmpty || state.sending) return;
     _pendingPrefix = null;
+    _stopRequested = false;
+    _stopWaiter = Completer<void>();
     emit(
       state.copyWith(
         sending: true,
@@ -301,7 +316,9 @@ class ChatCubit extends Cubit<ChatState> {
         _lastBaseMessages!,
         tools: supportsTools ? _deps.projectTools.definitions : null,
       );
-      if (!supportsTools) {
+      // 完全没配置供应商时，_respond 已经抛出可读错误；此时不能再追加
+      // 「未开启工具调用」，否则会伪造一条助手回复。
+      if (!supportsTools && await _deps.ai.hasActiveConfig()) {
         await _appendAssistant('当前供应商未开启工具调用，点点只能回答问题。');
       }
     } on ai.AiException catch (e) {
@@ -420,6 +437,23 @@ class ChatCubit extends Cubit<ChatState> {
       return;
     }
     final result = await _streamRound(messages, tools: tools);
+    if (result.stopped) {
+      final answer = result.text.trim();
+      if (answer.isNotEmpty) await _appendAssistant(answer);
+      _lastBaseMessages = null;
+      _pendingPrefix = null;
+      emit(
+        state.copyWith(
+          sending: false,
+          streamingText: '',
+          streamingReasoning: '',
+          pendingTools: const [],
+          error: answer.isNotEmpty ? '已停止生成，回答可能不完整。' : '已停止生成',
+          interrupted: answer.isNotEmpty,
+        ),
+      );
+      return;
+    }
     if (result.failure != null) {
       emit(
         state.copyWith(
@@ -581,7 +615,10 @@ class ChatCubit extends Cubit<ChatState> {
     final filter = DsmlStreamFilter();
     String? failure;
     var incomplete = false;
-    await for (final event in _deps.ai.stream(messages, tools: tools)) {
+    var stopped = false;
+    final done = Completer<void>();
+    late final StreamSubscription<ai.AiStreamEvent> subscription;
+    void handle(ai.AiStreamEvent event) {
       if (event is ai.AiTextDelta) {
         final visible = filter.feed(event.text);
         if (visible.isNotEmpty) {
@@ -602,9 +639,36 @@ class ChatCubit extends Cubit<ChatState> {
         incomplete = event.finishReason == 'incomplete';
       } else if (event is ai.AiFailure) {
         failure = event.message;
+        if (!done.isCompleted) done.complete();
+      }
+    }
+
+    subscription = _deps.ai
+        .stream(messages, tools: tools)
+        .listen(
+          handle,
+          onError: (Object error) {
+            failure ??= '流式请求失败：$error';
+            if (!done.isCompleted) done.complete();
+          },
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+        );
+    final stopWaiter = _stopWaiter ?? Completer<void>();
+    while (!done.isCompleted) {
+      await Future.any([
+        done.future,
+        stopWaiter.future,
+        Future<void>.delayed(const Duration(milliseconds: 50)),
+      ]);
+      if (_stopRequested) {
+        stopped = true;
         break;
       }
     }
+    // 不能 await：服务端可能把连接一直挂着，cancel() 会等到连接真正断开。
+    unawaited(subscription.cancel().catchError((Object _) {}));
     final finish = filter.finish();
     if (finish.visibleText.isNotEmpty) {
       text.write(finish.visibleText);
@@ -629,6 +693,7 @@ class ChatCubit extends Cubit<ChatState> {
       dsmlErrors: finish.errors,
       failure: failure,
       incomplete: incomplete,
+      stopped: stopped,
     );
   }
 
@@ -661,6 +726,8 @@ class ChatCubit extends Cubit<ChatState> {
     }
 
     _lastBaseMessages = base;
+    _stopRequested = false;
+    _stopWaiter = Completer<void>();
     emit(
       state.copyWith(
         messages: messages.sublist(0, lastUser + 1),
@@ -742,6 +809,7 @@ class _RoundResult {
     required this.dsmlErrors,
     required this.failure,
     this.incomplete = false,
+    this.stopped = false,
   });
 
   final String text;
@@ -753,6 +821,9 @@ class _RoundResult {
 
   /// 供应商在没有结束标记的情况下断开了流：文本可能只有半截。
   final bool incomplete;
+
+  /// 用户主动点了停止生成。
+  final bool stopped;
 }
 
 class _ToolCallBuilder {

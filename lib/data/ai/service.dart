@@ -106,6 +106,12 @@ class AiService {
     );
   }
 
+  /// 是否已经配置了可用的供应商（不校验 Key）。
+  Future<bool> hasActiveConfig() async {
+    final config = await _configs.active();
+    return config != null;
+  }
+
   /// 当前激活供应商是否声明支持原生工具调用。
   Future<bool> supportsTools() async {
     final config = await _configs.active();

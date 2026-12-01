@@ -247,18 +247,14 @@ class _ChatViewState extends State<_ChatView> {
                       ),
                       const SizedBox(width: 10),
                       IconButton.filled(
-                        onPressed:
-                            state.sending || state.pendingTools.isNotEmpty
+                        onPressed: state.sending
+                            ? () => context.read<ChatCubit>().stop()
+                            : state.pendingTools.isNotEmpty
                             ? null
                             : _send,
+                        tooltip: state.sending ? '停止生成' : null,
                         icon: state.sending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
+                            ? const Icon(Icons.stop_rounded)
                             : const Icon(Icons.arrow_upward),
                       ),
                     ],
