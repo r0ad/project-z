@@ -1,0 +1,52 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ## 项目
+  - 产品：点点（Project Z），Flutter 3.50 + Dart 3.14，Material 3（material_ui），目标 Windows/Android/iOS。
+  - 数据：本地 SQLite（Drift schema v1，14 张表），单用户，不上传云端；AI 请求由客户端直连用户配置的 OpenAI 兼容服务。
+
+  ## 分层铁律
+  - UI 不碰 Drift：lib/features/** 只经 lib/domain/repositories.dart 访问数据。
+  - lib/domain 只用 Dart 与 equatable，不 import Flutter/Drift/Dio。
+  - 状态管理统一 flutter_bloc；路由统一 go_router；不引入 get_it/provider/riverpod。
+  - AI 调用统一走 AiService；Prompt 集中在 lib/data/ai/prompts.dart；页面不得自己拼 HTTP。
+
+  ## AI 工具
+  - 工具定义与执行集中在 lib/data/ai/project_tools.dart（23 个）。
+  - 只读工具自动执行；写操作先落 ai_tool_calls（pending），用户确认后执行。
+  - 新增工具必须补 test/data/project_tools_test.dart，并保持写操作需要确认。
+
+  ## 验证命令
+  - openspec validate <change> --strict
+  - flutter analyze
+  - flutter test（涉及数据库或 UI 时至少跑 analyze + 相关 test）
+
+  ## 提交
+  - Conventional Commits + 中文描述；一个 commit 只做一件事。
+  - 不提交 build/、.dart_tool/、APK、证书、local.properties、真实 Key。
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

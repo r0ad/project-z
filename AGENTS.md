@@ -173,10 +173,56 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
   `fix(ai): 修复 SSE 半包解析`
   `test(data): 补充知识库 FTS 用例`
   `docs: 重写 Flutter 架构说明`
-- 提交前：`flutter analyze` 无 error、相关 `flutter test` 通过；不要提交调试脚本、临时数据、真实 Key。
+- 提交前：有 OpenSpec 变更时先 `openspec validate <change> --strict` 通过；`flutter analyze` 无 error、相关 `flutter test` 通过；不要提交调试脚本、临时数据、真实 Key。
 - 默认只提交本地；需要推送时先确认分支与用户意图，禁止对共享分支 force push。
 
-## 10. 当前边界（不要假装已实现）
+## 10. 开发流程（OpenSpec + Superpowers）
+
+> 本节是仓库唯一的开发流程约定；与 `.agents/skills/` 或历史文档冲突时以本节为准。OpenSpec 的 `proposal` / `specs` / `tasks` 是唯一计划源，Superpowers 技能只提供执行纪律，不另起一套计划。
+
+### 10.1 什么时候必须提案
+
+- **必须**：新增或改变用户可见行为、接口、数据模型、跨文件结构，或任何需要多步实施的改动。
+- **可跳过**：单文件、无行为变化的修复（错别字、格式化、注释、纯文档纠错）；提交说明必须写明跳过提案的理由。
+- 拿不准时按「必须」处理。
+
+流程：`openspec propose` → 用户批准 → `openspec apply` → 验证 → `openspec archive`。**批准前不改实现代码。**
+
+### 10.2 产物
+
+- `openspec/changes/<change>/proposal.md`：为什么、改什么、影响面。
+- `specs/<capability>/spec.md`：行为契约，使用 `### Requirement:` 与 `#### Scenario:`（WHEN/THEN）。
+- `design.md`：有技术取舍时写，写清决策与替代方案。
+- `tasks.md`：可勾选任务，每条自带验证方式。
+- 产物用中文；结构标题与 SHALL/MUST 保留英文。提交前 `openspec validate <change> --strict` 必须通过。
+
+### 10.3 Superpowers 使用点
+
+| 技能 | 用在哪 | 边界 |
+|---|---|---|
+| `brainstorming` | 提案前澄清需求与范围 | 不产出第二份 proposal |
+| `writing-plans` | `tasks.md` 需要再拆到小时级时 | 计划仍以 `tasks.md` 为准 |
+| `test-driven-development` | 实施行为改动 | 先写失败测试 |
+| `verification-before-completion` | 声称完成前 | 必须贴命令与结果 |
+| `requesting-code-review` | 提交或合并前自检 | 结论回写任务备注 |
+
+### 10.4 实施与验证
+
+- 按 `tasks.md` 顺序推进；每完成一个可验证单元提交一次。
+- 提交前：`openspec validate <change> --strict`、`flutter analyze`、相关 `flutter test`。
+- 声称完成前必须运行验证命令并记录输出；失败就保持任务未完成。
+
+### 10.5 归档
+
+- 全部任务完成且验证通过后运行 `openspec archive <change>`；归档说明记录验证结果。
+- 未完成或未验证的变更不得归档。
+
+### 10.6 与历史文档的关系
+
+- `specs/001-ai-native-rewrite/` 保留为历史决策记录，只读参考，不再更新。
+- 事实优先级不变：源码 > `specs/001-ai-native-rewrite/` > `README.md` > `docs/`。
+
+## 11. 当前边界（不要假装已实现）
 
 - 已落地：首启 onboarding、本地备份/恢复、WebDAV/GitCode 远端备份、检查更新、AI 副驾全量数据工具（23 个，只读自动执行 + 写操作确认 + 名称摘要 + 审计）、多会话历史。
 - WebDAV/GitCode 目前有服务层单元测试（本地 HTTP 假服务），尚无真实凭据的端到端验证；Windows 安装包在本机沙箱内只能验证文件复制，注册表/开始菜单写入需在非沙箱用户态运行一次。
