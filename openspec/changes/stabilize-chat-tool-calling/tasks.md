@@ -2,15 +2,15 @@
 
 ## 1. DSML 解析器（纯函数）
 
-- [ ] 1.1 新建 `lib/data/ai/dsml.dart`，定义解析结果（calls / errors / visibleText）与 `parseDsml(String)`；校验：新增 `test/data/ai/dsml_test.dart`，单 invoke 用例通过。
-- [ ] 1.2 支持分隔符与标签变体：ASCII `|` 与全角 `｜`、单/双竖线、`calls`/`tool_calls`/`toolcalls`/`tool`、闭合标签带 `/`；校验：表驱动用例全部通过。
-- [ ] 1.3 支持参数类型规则：`string="true"` 原样、`string="false"` 先 JSON 解析失败回退字符串、缺省 `string` 先试 JSON；校验：数字、布尔、对象、中文各一例。
-- [ ] 1.4 支持并行 `invoke`、重复参数后者覆盖；缺 `name` 或闭合缺失记入 errors 且 visibleText 不含标记；校验：坏块用例 calls 为空、errors 非空。
+- [x] 1.1 新建 `lib/data/ai/dsml.dart`，定义解析结果（calls / errors / visibleText）与 `parseDsml(String)`；校验：新增 `test/data/ai/dsml_test.dart`，单 invoke 用例通过。
+- [x] 1.2 支持分隔符与标签变体：ASCII `|` 与全角 `｜`、单/双竖线、`calls`/`tool_calls`/`toolcalls`/`tool`、闭合标签带 `/`；校验：表驱动用例全部通过。
+- [x] 1.3 支持参数类型规则：`string="true"` 原样、`string="false"` 先 JSON 解析失败回退字符串、缺省 `string` 先试 JSON；校验：数字、布尔、对象、中文各一例。
+- [x] 1.4 支持并行 `invoke`、重复参数后者覆盖；缺 `name` 或闭合缺失记入 errors 且 visibleText 不含标记；校验：坏块用例 calls 为空、errors 非空。
 
 ## 2. 流式过滤器
 
-- [ ] 2.1 实现 `DsmlStreamFilter.feed/finish`：尾部可能是标记前缀时扣留，`finish` 必须放行；校验：把一段 DSML 按 3 字符切片喂入，拼接结果不含 `<｜`，`finish` 得到完整调用。
-- [ ] 2.2 保证普通 `<` 文本不被吞、无闭合块超过 8KB 上限时按文本放行；校验：两个单测分别断言文本完整与超限放行。
+- [x] 2.1 实现 `DsmlStreamFilter.feed/finish`：尾部可能是标记前缀时扣留，`finish` 必须放行；校验：把一段 DSML 按 3 字符切片喂入，拼接结果不含 `<｜`，`finish` 得到完整调用。
+- [x] 2.2 保证普通 `<` 文本不被吞、无闭合块超过 8KB 上限时按文本放行；校验：两个单测分别断言文本完整与超限放行。
 
 ## 3. 集成到聊天回合
 
