@@ -183,6 +183,9 @@ flutter test integration_test/chat_conversations_flow_test.dart -d windows
 # 知识收藏与筛选组合端到端（收藏、按收藏筛选、叠加标签、取消收藏为空）
 flutter test integration_test/knowledge_favorites_flow_test.dart -d windows
 
+# 知识中文搜索端到端（搜索子串、叠加标签与收藏、清空关键词）
+flutter test integration_test/knowledge_search_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
