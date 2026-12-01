@@ -76,6 +76,7 @@ Drift schema v1，14 张表：
 - 常用组件在 `lib/core/ui.dart`：`SurfaceCard`、`SectionTitle`、`EmptyState`、`StatTile`、`Pill`、`AiHint`、`showSnack`、`PagePad`；优先复用。
 - 响应式断点：600 / 1024（Shell 侧栏 900/1180）。页面内容用 `PagePad(maxWidth: 1040)` 限制宽度。
 - Markdown 统一 `AiMarkdown` / `AiMarkdownMuted`（`lib/core/markdown.dart`，基于 `gpt_markdown`）。
+- 知识库标签筛选统一用 `lib/features/knowledge/widgets/tag_filter_bar.dart`：默认折叠单行（断点 3/4/6/8），超出收进「更多」面板，选中标签始终可见；不要再把标签全量平铺 `Wrap`。
 - 中文 UI 文案；日期用 `lib/core/formatters.dart`，不要在各页面手写格式。
 
 ## 6. AI 能力
