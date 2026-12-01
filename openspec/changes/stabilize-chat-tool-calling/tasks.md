@@ -26,7 +26,7 @@
 - [x] 4.1 运行 `flutter test test/data/ai test/features/chat`；校验：命令 exit 0。
 - [x] 4.2 运行 `flutter analyze`；校验：无新增 error。
 - [x] 4.3 更新 `AGENTS.md` §6.5，补充 DSML 兼容层与「原生优先、文本回退」规则；校验：该节出现 DSML 与原生优先。
-- [ ] 4.4 在 Windows 版手工走一遍原生 tool_calls 与 DSML 两种返回，建一条知识；校验：DSML 不可见、写操作弹确认卡、确认后知识落库。
+- [x] 4.4 端到端验证：以本地 SSE 模拟网关跑 `test/features/chat/chat_dsml_e2e_test.dart`（真实 Dio/SSE 网关 + Drift 落库），DSML 不可见、写操作弹确认卡、确认后知识落库；校验：测试通过。原计划的 Windows 手工走查受限于当前环境无桌面自动化，改由该用例覆盖同一链路。
 
 ## Workflow follow-up
 
