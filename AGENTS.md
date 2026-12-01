@@ -127,6 +127,7 @@ Drift schema v1，14 张表：
 - 聊天页历史入口是底部弹层（切换、新建、删除），列表使用 `reverse: true`，默认贴底；只有用户接近底部时才自动跟随新消息。
 - 最后一轮回答因连接中断未完成时，`ChatState.interrupted` 为真，对话页显示「重新生成」：`ChatCubit.retryInterrupted()` 删除该轮半截助手消息（`ChatRepository.deleteMessage`）并重发同一条用户消息，用户消息不重复；发送、切换会话、重新生成开始时清零。
 - 新建对话（顶部按钮或弹层里）后要把焦点交还输入框（`FocusNode` + 弹层关闭后下一帧 `requestFocus`）；切换旧会话不改变焦点状态，避免移动端键盘突然弹起。
+- 生成中发送按钮切换为「停止生成」：`ChatCubit.stop()` 只置标记并唤醒等待者，本轮保留已生成文本、提示「已停止生成，回答可能不完整。」并给出「重新生成」；停止后不执行工具。**不要 `await subscription.cancel()`**——供应商保持连接时会一直不返回，界面会卡在「生成中」，用 `unawaited(...cancel().catchError(...))`。
 
 ### 6.7 备份与更新
 
@@ -183,7 +184,7 @@ flutter test integration_test/ai_settings_flow_test.dart -d windows
 # 检查更新端到端（清单注入、发现新版本、已是最新、404 提示）
 flutter test integration_test/update_check_flow_test.dart -d windows
 
-# 流式中断端到端（半截回答保留、提示可能不完整、重新生成替换半截回答）
+# 流式中断端到端（半截回答保留、提示可能不完整、重新生成替换、生成中主动停止）
 flutter test integration_test/chat_stream_interrupt_test.dart -d windows
 
 # 执行日志编辑端到端（灌值、改三栏、改关联里程碑）
@@ -291,7 +292,7 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 
 - 已落地：首启 onboarding、本地备份/恢复、WebDAV/GitCode 远端备份、检查更新、AI 副驾全量数据工具（23 个，只读自动执行 + 写操作确认 + 名称摘要 + 审计）、多会话历史。
 - WebDAV/GitCode 目前有服务层单元测试（本地 HTTP 假服务），尚无真实凭据的端到端验证；Windows 安装包在本机沙箱内只能验证文件复制，注册表/开始菜单写入需在非沙箱用户态运行一次。
-- 聊天暂无「停止生成」按钮；流式失败会保留已生成的部分文本。服务端未发结束标记就断开时，文本保留并提示「连接中断，回答可能不完整」；没有任何文本时只提示重试。
+- 聊天支持「停止生成」：已生成内容保留并提示可能不完整；流式失败也会保留已生成的部分文本。服务端未发结束标记就断开时，文本保留并提示「连接中断，回答可能不完整」；没有任何文本时只提示重试。
 - 统计页的周复盘是手动触发；没有自动定时生成。
 - 语音输入/播报未接入（已从依赖中移除 `speech_to_text` / `flutter_tts`）。
 - 全局搜索只覆盖项目名/目标与知识库 FTS，不含日志全文的跨项目搜索 UI。
