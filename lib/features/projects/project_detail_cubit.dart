@@ -49,15 +49,18 @@ class ProjectDetailCubit extends Cubit<ProjectDetailState> {
   final String projectId;
 
   Future<void> load() async {
+    if (isClosed) return;
     emit(state.copyWith(loading: true, error: null));
     try {
       final detail = await _deps.projects.detail(projectId);
+      if (isClosed) return;
       if (detail == null) {
         emit(state.copyWith(loading: false, error: '项目不存在或已被删除'));
         return;
       }
       emit(state.copyWith(loading: false, detail: detail));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(loading: false, error: e.toString()));
     }
   }
