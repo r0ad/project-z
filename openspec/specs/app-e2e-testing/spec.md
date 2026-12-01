@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-app-e2e-tests. Update Purpose after archive.
+保证「点点」的核心用户旅程有真实启动、可一条命令复现的端到端自动化验证：测试通过注入临时目录启动真实 `AppRoot` 与真实 Drift，不读写用户数据；覆盖首次引导、建项目、沉淀知识与标签折叠，并把重复 Hero 标签这类只在真实路由切换时暴露的缺陷挡在提交之前。
 
 ## Requirements
 
