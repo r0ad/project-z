@@ -240,7 +240,9 @@ class OpenAiCompatibleGateway implements AiGateway {
           yield const AiFinished();
         }
       }
-      if (!finished) yield const AiFinished(finishReason: 'stop');
+      // 没收到 [DONE] 也没有 finish_reason，说明响应是被动断开的：
+      // 标记为 incomplete，让上层保留已生成文本并提示用户。
+      if (!finished) yield const AiFinished(finishReason: 'incomplete');
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
         yield const AiFailure('请求已取消');

@@ -173,6 +173,22 @@ void main() {
     await db.close();
   });
 
+  test('流式中断时保留已生成文本并提示', () async {
+    await build([
+      [
+        const AiTextDelta('我正在整理'),
+        const AiFinished(finishReason: 'incomplete'),
+      ],
+    ]);
+
+    await cubit.send('整理一下');
+
+    final text = cubit.state.messages.map((m) => m.content).join('\n');
+    expect(text, contains('我正在整理'));
+    expect(cubit.state.error, contains('连接中断'));
+    expect(cubit.state.sending, isFalse);
+  });
+
   test('DSML 回退执行只读工具，标记不进正文', () async {
     await build([
       [

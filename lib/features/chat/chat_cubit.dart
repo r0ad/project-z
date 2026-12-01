@@ -447,7 +447,11 @@ class ChatCubit extends Cubit<ChatState> {
             sending: false,
             streamingText: '',
             streamingReasoning: '',
-            error: depth > 0 ? '操作可能已完成，但 AI 没有生成回复。' : 'AI 没有返回内容，请重试',
+            error: result.incomplete
+                ? '连接中断，没有收到回答，请重试'
+                : depth > 0
+                ? '操作可能已完成，但 AI 没有生成回复。'
+                : 'AI 没有返回内容，请重试',
           ),
         );
         return;
@@ -461,6 +465,7 @@ class ChatCubit extends Cubit<ChatState> {
           streamingText: '',
           streamingReasoning: '',
           pendingTools: const [],
+          error: result.incomplete ? '连接中断，回答可能不完整。' : null,
         ),
       );
       return;
@@ -563,6 +568,7 @@ class ChatCubit extends Cubit<ChatState> {
     final builders = <int, _ToolCallBuilder>{};
     final filter = DsmlStreamFilter();
     String? failure;
+    var incomplete = false;
     await for (final event in _deps.ai.stream(messages, tools: tools)) {
       if (event is ai.AiTextDelta) {
         final visible = filter.feed(event.text);
@@ -580,6 +586,8 @@ class ChatCubit extends Cubit<ChatState> {
           builder.name.write(event.name);
         }
         if (event.arguments != null) builder.arguments.write(event.arguments);
+      } else if (event is ai.AiFinished) {
+        incomplete = event.finishReason == 'incomplete';
       } else if (event is ai.AiFailure) {
         failure = event.message;
         break;
@@ -608,6 +616,7 @@ class ChatCubit extends Cubit<ChatState> {
       dsmlCalls: finish.calls,
       dsmlErrors: finish.errors,
       failure: failure,
+      incomplete: incomplete,
     );
   }
 
@@ -667,6 +676,7 @@ class _RoundResult {
     required this.dsmlCalls,
     required this.dsmlErrors,
     required this.failure,
+    this.incomplete = false,
   });
 
   final String text;
@@ -675,6 +685,9 @@ class _RoundResult {
   final List<DsmlCall> dsmlCalls;
   final List<String> dsmlErrors;
   final String? failure;
+
+  /// 供应商在没有结束标记的情况下断开了流：文本可能只有半截。
+  final bool incomplete;
 }
 
 class _ToolCallBuilder {
