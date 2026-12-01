@@ -160,6 +160,9 @@ flutter test integration_test/milestone_flow_test.dart -d windows
 # AI 写回端到端（结构化日志三栏与里程碑关联、项目分析落库与沉淀）
 flutter test integration_test/ai_writeback_flow_test.dart -d windows
 
+# AI 规划端到端（新建项目 AI 拆解里程碑并保存、统计页生成周复盘并落库）
+flutter test integration_test/ai_planning_review_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
