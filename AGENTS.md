@@ -123,6 +123,7 @@ Drift schema v1，14 张表：
 - 会话按 `scope_type`/`scope_id` 区分全局与项目，持久化在 `chat_conversations` / `chat_messages`。
 - `ChatCubit` 维护 `conversations`，提供 `loadConversations` / `openConversation` / `newConversation` / `deleteConversation`；`copyWith(resetConversation: true)` 是唯一能清空 `conversationId` 的方式。
 - 聊天页历史入口是底部弹层（切换、新建、删除），列表使用 `reverse: true`，默认贴底；只有用户接近底部时才自动跟随新消息。
+- 新建对话（顶部按钮或弹层里）后要把焦点交还输入框（`FocusNode` + 弹层关闭后下一帧 `requestFocus`）；切换旧会话不改变焦点状态，避免移动端键盘突然弹起。
 
 ### 6.7 备份与更新
 

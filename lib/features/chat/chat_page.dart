@@ -36,6 +36,7 @@ class _ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<_ChatView> {
   final _input = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scroll = ScrollController();
   bool _booted = false;
   bool _draftSent = false;
@@ -52,6 +53,7 @@ class _ChatViewState extends State<_ChatView> {
   @override
   void dispose() {
     _input.dispose();
+    _inputFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -81,16 +83,35 @@ class _ChatViewState extends State<_ChatView> {
     context.read<ChatCubit>().send(text);
   }
 
+  void _newConversation() {
+    context.read<ChatCubit>().newConversation();
+    _focusInputSoon();
+  }
+
+  void _focusInputSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _inputFocus.requestFocus();
+    });
+  }
+
   Future<void> _openHistory(BuildContext context) async {
     final cubit = context.read<ChatCubit>();
     cubit.loadConversations();
+    var startNew = false;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) =>
-          BlocProvider.value(value: cubit, child: const _ConversationSheet()),
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _ConversationSheet(
+          onNewConversation: () => startNew = true,
+        ),
+      ),
     );
+    // 弹层里点「新对话」时，焦点要等弹层真正关闭后再交还输入框，
+    // 否则会被已移除的路由吞掉。切换旧会话不抢焦点。
+    if (startNew) _focusInputSoon();
   }
 
   @override
@@ -139,9 +160,7 @@ class _ChatViewState extends State<_ChatView> {
             actions: [
               IconButton(
                 tooltip: '新对话',
-                onPressed: state.sending
-                    ? null
-                    : () => context.read<ChatCubit>().newConversation(),
+                onPressed: state.sending ? null : _newConversation,
                 icon: const Icon(Icons.add_comment_outlined),
               ),
               IconButton(
@@ -205,6 +224,7 @@ class _ChatViewState extends State<_ChatView> {
                       Expanded(
                         child: TextField(
                           controller: _input,
+                          focusNode: _inputFocus,
                           minLines: 1,
                           maxLines: 5,
                           textInputAction: TextInputAction.send,
@@ -453,7 +473,10 @@ class _PendingToolsCard extends StatelessWidget {
 }
 
 class _ConversationSheet extends StatelessWidget {
-  const _ConversationSheet();
+  const _ConversationSheet({this.onNewConversation});
+
+  /// 通知外层「用户要开新对话」；焦点交还由聊天页在弹层关闭后处理。
+  final VoidCallback? onNewConversation;
 
   Future<void> _delete(BuildContext context, ChatConversation item) async {
     final confirmed = await showDialog<bool>(
@@ -502,6 +525,7 @@ class _ConversationSheet extends StatelessWidget {
                       ),
                       TextButton.icon(
                         onPressed: () {
+                          onNewConversation?.call();
                           context.read<ChatCubit>().newConversation();
                           Navigator.of(context).pop();
                         },

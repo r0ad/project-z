@@ -81,12 +81,19 @@ void main() {
     return harness;
   }
 
-  Future<void> ask(WidgetTester tester, String text) async {
-    // 关掉底部弹层后焦点仍停在已移除的路由上，先点一下输入框再输入，
-    // 否则 enterText 找不到焦点、文本会丢。
+  FocusNode? composerFocus(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField).last).focusNode;
+
+  Future<void> ask(
+    WidgetTester tester,
+    String text, {
+    bool tapFieldFirst = true,
+  }) async {
     final field = find.byType(TextField).last;
-    await tester.tap(field);
-    await tester.pumpAndSettle();
+    if (tapFieldFirst) {
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(field, text);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.arrow_upward));
@@ -110,19 +117,29 @@ void main() {
     await tester.tap(find.text('新对话'));
     await tester.pumpAndSettle();
     expect(find.textContaining('收到：第一个问题'), findsNothing);
+    // 新建对话后输入框自动获得焦点，不需要先点一下。
+    expect(composerFocus(tester)?.hasFocus, isTrue);
 
     // 新会话里再发一条，形成第二个会话。
-    await ask(tester, '第二个问题');
+    await ask(tester, '第二个问题', tapFieldFirst: false);
     await harness.pumpUntil(tester, find.textContaining('收到：第二个问题'));
 
     final conversations = await harness.deps.chats.conversations();
     expect(conversations, hasLength(2));
 
+    final focusBeforeSwitch = composerFocus(tester)?.hasFocus;
     await openHistory(tester);
     await tester.tap(find.text('第一个问题').last);
     await tester.pumpAndSettle();
     await harness.pumpUntil(tester, find.textContaining('收到：第一个问题'));
     expect(find.textContaining('第二个问题'), findsNothing);
+    // 切换旧会话不改变焦点状态。
+    expect(composerFocus(tester)?.hasFocus, focusBeforeSwitch);
+
+    // 顶部「新对话」同样交还焦点。
+    await tester.tap(find.byTooltip('新对话'));
+    await tester.pumpAndSettle();
+    expect(composerFocus(tester)?.hasFocus, isTrue);
   }, timeout: const Timeout(Duration(minutes: 6)));
 
   testWidgets('删除当前会话后回到空态并落库删除', (tester) async {
