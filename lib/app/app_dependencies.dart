@@ -16,7 +16,8 @@ import '../domain/repositories.dart';
 
 /// 手动依赖注入容器：单用户本地应用，不引入 service locator。
 class AppDependencies {
-  AppDependencies._({
+  /// 便于测试或嵌入式场景手动组装；生产入口仍用 [bootstrap]。
+  AppDependencies({
     required this.database,
     required this.projects,
     required this.milestones,
@@ -68,7 +69,7 @@ class AppDependencies {
     final milestones = DriftMilestoneRepository(database);
     final proxy = await settings.get('network_proxy');
     final packageInfo = await PackageInfo.fromPlatform();
-    return AppDependencies._(
+    return AppDependencies(
       database: database,
       projects: projects,
       milestones: milestones,

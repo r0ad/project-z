@@ -14,18 +14,18 @@
 
 ## 3. 集成到聊天回合
 
-- [ ] 3.1 `AiMessage` 增加 `reasoning` 字段，`toJson` 仅在 assistant 且带 `toolCalls` 时输出 `reasoning_content`；校验：`test/data/ai/types_test.dart` 覆盖有/无 toolCalls 两种序列化。
-- [ ] 3.2 `AiService` 暴露 `supportsTools()` 读取激活配置；校验：`test/data/ai/service_test.dart` 用假配置断言 true/false 两例。
-- [ ] 3.3 `ChatCubit._streamRound` 的文本经 `DsmlStreamFilter` 展示，回合结束原生优先、DSML 回退、按 `name + canonicalJson(arguments)` 去重；校验：新增 `test/features/chat/chat_tool_round_test.dart` 覆盖原生、DSML、重复三条。
-- [ ] 3.4 非法参数、未知工具按条丢弃并给可读错误，全部失败时不落原文；校验：测试断言错误文案，且消息内容不含 `<｜`。
-- [ ] 3.5 `supportsTools=false` 时不传 tools，并追加「当前供应商未开启工具调用」提示；校验：假 gateway 收到 tools 为 null，聊天出现该提示。
-- [ ] 3.6 DSML 解析出的写操作仍生成 pending 确认卡；校验：cubit 测试断言 `ai_tool_calls` 产生 pending 记录且未自动执行。
+- [x] 3.1 `AiMessage` 增加 `reasoning` 字段，`toJson` 仅在 assistant 且带 `toolCalls` 时输出 `reasoning_content`；校验：`test/data/ai/types_test.dart` 覆盖有/无 toolCalls 两种序列化。
+- [x] 3.2 `AiService` 暴露 `supportsTools()` 读取激活配置；校验：`test/data/ai/service_test.dart` 用假配置断言 true/false 两例。
+- [x] 3.3 `ChatCubit._streamRound` 的文本经 `DsmlStreamFilter` 展示，回合结束原生优先、DSML 回退、按 `name + canonicalJson(arguments)` 去重；校验：新增 `test/features/chat/chat_tool_round_test.dart` 覆盖原生、DSML、重复三条。
+- [x] 3.4 非法参数、未知工具按条丢弃并给可读错误，全部失败时不落原文；校验：测试断言错误文案，且消息内容不含 `<｜`。
+- [x] 3.5 `supportsTools=false` 时不传 tools，并追加「当前供应商未开启工具调用」提示；校验：假 gateway 收到 tools 为 null，聊天出现该提示。
+- [x] 3.6 DSML 解析出的写操作仍生成 pending 确认卡；校验：cubit 测试断言 `ai_tool_calls` 产生 pending 记录且未自动执行。
 
 ## 4. 回归与文档
 
-- [ ] 4.1 运行 `flutter test test/data/ai test/features/chat`；校验：命令 exit 0。
-- [ ] 4.2 运行 `flutter analyze`；校验：无新增 error。
-- [ ] 4.3 更新 `AGENTS.md` §6.5，补充 DSML 兼容层与「原生优先、文本回退」规则；校验：该节出现 DSML 与原生优先。
+- [x] 4.1 运行 `flutter test test/data/ai test/features/chat`；校验：命令 exit 0。
+- [x] 4.2 运行 `flutter analyze`；校验：无新增 error。
+- [x] 4.3 更新 `AGENTS.md` §6.5，补充 DSML 兼容层与「原生优先、文本回退」规则；校验：该节出现 DSML 与原生优先。
 - [ ] 4.4 在 Windows 版手工走一遍原生 tool_calls 与 DSML 两种返回，建一条知识；校验：DSML 不可见、写操作弹确认卡、确认后知识落库。
 
 ## Workflow follow-up

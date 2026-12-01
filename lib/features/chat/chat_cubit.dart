@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../app/app_dependencies.dart';
 import '../../data/ai/context_builder.dart';
+import '../../data/ai/dsml.dart';
+import '../../data/ai/tool_call_merge.dart';
 import '../../data/ai/types.dart' as ai;
 import '../../domain/models.dart';
 
@@ -283,7 +285,14 @@ class ChatCubit extends Cubit<ChatState> {
         project: _project,
         workspaceContext: _workspaceContext,
       );
-      await _respond(_lastBaseMessages!, tools: _deps.projectTools.definitions);
+      final supportsTools = await _deps.ai.supportsTools();
+      await _respond(
+        _lastBaseMessages!,
+        tools: supportsTools ? _deps.projectTools.definitions : null,
+      );
+      if (!supportsTools) {
+        await _appendAssistant('当前供应商未开启工具调用，点点只能回答问题。');
+      }
     } on ai.AiException catch (e) {
       emit(state.copyWith(sending: false, error: e.userMessage));
     } catch (e) {
@@ -412,8 +421,25 @@ class ChatCubit extends Cubit<ChatState> {
       return;
     }
 
-    final calls = result.toolCalls;
+    final merged = mergeToolCalls(
+      native: result.toolCalls,
+      dsml: result.dsmlCalls,
+      knownNames: _deps.projectTools.definitions.map((e) => e.name).toSet(),
+      newId: _uuid.v4,
+    );
+    final calls = merged.calls;
     if (calls.isEmpty) {
+      if (merged.errors.isNotEmpty) {
+        emit(
+          state.copyWith(
+            sending: false,
+            streamingText: '',
+            streamingReasoning: '',
+            error: merged.errors.join('；'),
+          ),
+        );
+        return;
+      }
       final answer = result.text.trim();
       if (answer.isEmpty) {
         emit(
@@ -443,20 +469,6 @@ class ChatCubit extends Cubit<ChatState> {
     final readOnly = <ai.AiToolCall>[];
     final writes = <ai.AiToolCall>[];
     for (final call in calls) {
-      final known = _deps.projectTools.definitions.any(
-        (d) => d.name == call.name,
-      );
-      if (!known) {
-        emit(
-          state.copyWith(
-            sending: false,
-            streamingText: '',
-            streamingReasoning: '',
-            error: '模型调用了不支持的工具：${call.name}',
-          ),
-        );
-        return;
-      }
       (_deps.projectTools.isWrite(call.name) ? writes : readOnly).add(call);
     }
 
@@ -466,6 +478,7 @@ class ChatCubit extends Cubit<ChatState> {
     final assistantMessage = ai.AiMessage(
       role: ai.AiRole.assistant,
       content: result.text.trim(),
+      reasoning: result.reasoning,
       toolCalls: calls,
     );
     final toolMessages = <ai.AiMessage>[];
@@ -548,11 +561,15 @@ class ChatCubit extends Cubit<ChatState> {
     final text = StringBuffer();
     final reasoning = StringBuffer();
     final builders = <int, _ToolCallBuilder>{};
+    final filter = DsmlStreamFilter();
     String? failure;
     await for (final event in _deps.ai.stream(messages, tools: tools)) {
       if (event is ai.AiTextDelta) {
-        text.write(event.text);
-        emit(state.copyWith(streamingText: text.toString()));
+        final visible = filter.feed(event.text);
+        if (visible.isNotEmpty) {
+          text.write(visible);
+          emit(state.copyWith(streamingText: text.toString()));
+        }
       } else if (event is ai.AiReasoningDelta) {
         reasoning.write(event.text);
         emit(state.copyWith(streamingReasoning: reasoning.toString()));
@@ -567,6 +584,11 @@ class ChatCubit extends Cubit<ChatState> {
         failure = event.message;
         break;
       }
+    }
+    final finish = filter.finish();
+    if (finish.visibleText.isNotEmpty) {
+      text.write(finish.visibleText);
+      emit(state.copyWith(streamingText: text.toString()));
     }
     final keys = builders.keys.toList()..sort();
     return _RoundResult(
@@ -583,6 +605,8 @@ class ChatCubit extends Cubit<ChatState> {
           })
           .where((call) => call.name.isNotEmpty)
           .toList(),
+      dsmlCalls: finish.calls,
+      dsmlErrors: finish.errors,
       failure: failure,
     );
   }
@@ -640,12 +664,16 @@ class _RoundResult {
     required this.text,
     required this.reasoning,
     required this.toolCalls,
+    required this.dsmlCalls,
+    required this.dsmlErrors,
     required this.failure,
   });
 
   final String text;
   final String reasoning;
   final List<ai.AiToolCall> toolCalls;
+  final List<DsmlCall> dsmlCalls;
+  final List<String> dsmlErrors;
   final String? failure;
 }
 

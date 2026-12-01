@@ -106,6 +106,12 @@ class AiService {
     );
   }
 
+  /// 当前激活供应商是否声明支持原生工具调用。
+  Future<bool> supportsTools() async {
+    final config = await _configs.active();
+    return config?.supportsTools ?? false;
+  }
+
   Stream<AiStreamEvent> stream(
     List<AiMessage> messages, {
     List<AiToolDefinition>? tools,
@@ -115,7 +121,7 @@ class AiService {
       config: config,
       apiKey: key,
       messages: messages,
-      tools: tools,
+      tools: config.supportsTools ? tools : null,
     );
   }
 

@@ -114,6 +114,8 @@ Drift schema v1，14 张表：
 - 系统提示明确要求：用户已明确要求写操作时直接调用工具，确认由界面卡片负责，不要在正文里再用文字问一遍。
 - 审计统一走 `ToolAuditRepository`，状态 `pending / completed / failed / rejected`；不要绕过审计直接调仓储改项目。
 - 工具参数、系统提示与确认文案都在 `prompts.dart` / `project_tools.dart`；新增工具必须同时补 `test/data/project_tools_test.dart`，并保持写操作需要确认。
+- **原生 tool_calls 优先，DSML 只做回退**：部分 DeepSeek 服务端不解析 V4 原生标记，会把 `<|DSML| calls>` 文本混进 `content`。统一由 `lib/data/ai/dsml.dart` 的 `parseDsml` / `DsmlStreamFilter` 解析（兼容 ASCII `|` 与全角 `｜`、单双竖线、`calls/tool_calls/toolcalls/tool`、并行 invoke、`string=true/false`），`lib/data/ai/tool_call_merge.dart` 负责去重与未知工具报错。DSML 解析结果与原生调用走同一套审计与确认流程，**绝不把标记展示给用户**，也不新增数据库列。
+- `AiConfig.supportsTools=false` 时 `AiService.stream` 不发送 tools，聊天提示供应商未开启工具调用；`AiMessage.reasoning` 只在 assistant 消息携带工具调用时以 `reasoning_content` 回传，不持久化。
 
 ### 6.6 AI 副驾会话
 

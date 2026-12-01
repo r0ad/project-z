@@ -17,24 +17,33 @@ class AiMessage extends Equatable {
   const AiMessage({
     required this.role,
     this.content = '',
+    this.reasoning = '',
     this.toolCallId,
     this.toolCalls,
   });
   final AiRole role;
   final String content;
+
+  /// 仅用于回传工具调用链的推理内容，不持久化。
+  final String reasoning;
   final String? toolCallId;
   final List<AiToolCall>? toolCalls;
 
   Map<String, dynamic> toJson() => {
     'role': role.value,
     'content': content,
+    if (role == AiRole.assistant &&
+        reasoning.isNotEmpty &&
+        toolCalls != null &&
+        toolCalls!.isNotEmpty)
+      'reasoning_content': reasoning,
     if (toolCallId != null) 'tool_call_id': toolCallId,
     if (toolCalls != null && toolCalls!.isNotEmpty)
       'tool_calls': toolCalls!.map((e) => e.toJson()).toList(),
   };
 
   @override
-  List<Object?> get props => [role, content, toolCallId, toolCalls];
+  List<Object?> get props => [role, content, reasoning, toolCallId, toolCalls];
 }
 
 class AiToolCall extends Equatable {

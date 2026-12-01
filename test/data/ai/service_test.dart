@@ -12,6 +12,7 @@ class _Gateway implements AiGateway {
   final List<Object> responses;
   int calls = 0;
   List<AiMessage> lastMessages = const [];
+  List<AiToolDefinition>? lastTools;
 
   @override
   Future<AiCompletion> complete({
@@ -34,7 +35,10 @@ class _Gateway implements AiGateway {
     required String apiKey,
     required List<AiMessage> messages,
     List<AiToolDefinition>? tools,
-  }) => const Stream.empty();
+  }) {
+    lastTools = tools;
+    return const Stream.empty();
+  }
 
   @override
   Future<void> testConnection({
@@ -81,13 +85,14 @@ class _Secrets implements SecretStore {
   Future<void> delete(String key) async {}
 }
 
-AiConfig _config() => AiConfig(
+AiConfig _config({bool supportsTools = true}) => AiConfig(
   id: 'c1',
   name: 'test',
   providerKey: 'deepseek',
   baseUrl: 'https://example.com/v1',
   model: 'deepseek-flash',
   isActive: true,
+  supportsTools: supportsTools,
   createdAt: 0,
   updatedAt: 0,
 );
@@ -155,5 +160,49 @@ void main() {
       () => service.planProject(title: 't', description: 'd'),
       throwsA(isA<AiException>()),
     );
+  });
+
+  test('supportsTools 读取激活配置，默认 false', () async {
+    final enabled = AiService(
+      gateway: _Gateway([]),
+      configs: _Configs(_config()),
+      secrets: _Secrets(),
+      settings: _Settings(),
+    );
+    expect(await enabled.supportsTools(), isTrue);
+
+    final disabled = AiService(
+      gateway: _Gateway([]),
+      configs: _Configs(_config(supportsTools: false)),
+      secrets: _Secrets(),
+      settings: _Settings(),
+    );
+    expect(await disabled.supportsTools(), isFalse);
+
+    final none = AiService(
+      gateway: _Gateway([]),
+      configs: _Configs(null),
+      secrets: _Secrets(),
+      settings: _Settings(),
+    );
+    expect(await none.supportsTools(), isFalse);
+  });
+
+  test('supportsTools=false 时 stream 不发送工具定义', () async {
+    final gateway = _Gateway([]);
+    const definition = AiToolDefinition(
+      name: 'create_knowledge',
+      description: 'd',
+      parameters: {},
+    );
+    final service = AiService(
+      gateway: gateway,
+      configs: _Configs(_config(supportsTools: false)),
+      secrets: _Secrets(),
+      settings: _Settings(),
+    );
+    await service.stream(const [], tools: const [definition]).drain<void>();
+
+    expect(gateway.lastTools, isNull);
   });
 }
