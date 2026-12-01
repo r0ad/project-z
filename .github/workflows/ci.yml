@@ -62,7 +62,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test integration_test -d windows --reporter expanded
+      - run: flutter test integration_test -d windows --concurrency=1 --reporter expanded
 
   e2e-android:
     name: E2E (Android emulator)
@@ -93,7 +93,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: flutter test integration_test -d emulator-5554 --reporter expanded
+          script: flutter test integration_test -d emulator-5554 --concurrency=1 --reporter expanded
 
   android:
     name: Build Android APK
