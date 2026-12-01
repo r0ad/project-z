@@ -145,10 +145,11 @@ flutter analyze
 flutter test
 
 # 端到端（真实 AppRoot + 真实 Drift，Windows 桌面）
-flutter test integration_test -d windows
+# 必须 --concurrency=1：并行跑会并发构建同一插件目录，MSBuild 报文件占用（MSB3374）
+flutter test integration_test -d windows --concurrency=1
 
 # 端到端（Android 模拟器，先 adb devices 确认 emulator-5554 在线）
-flutter test integration_test -d emulator-5554
+flutter test integration_test -d emulator-5554 --concurrency=1
 
 # 窄屏布局端到端（390×844：底部导航、标签折叠、更多面板）
 flutter test integration_test/mobile_layout_test.dart -d windows
@@ -167,6 +168,9 @@ flutter test integration_test/ai_planning_review_test.dart -d windows
 
 # 统计页空数据端到端（零值指标、空图表、未配置 AI 的复盘提示）
 flutter test integration_test/stats_empty_flow_test.dart -d windows
+
+# AI 鉴权与限流端到端（401 提示改 Key、429 提示稍后再试，均不重试）
+flutter test integration_test/ai_error_branches_test.dart -d windows
 
 # AI 失败与空结果端到端（未配置 AI、服务端 5xx 的提示，搜索无结果空态）
 flutter test integration_test/ai_failure_empty_test.dart -d windows
