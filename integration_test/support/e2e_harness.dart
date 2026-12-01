@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:diandian/app/app_dependencies.dart';
+import 'package:diandian/data/backup/remote_backup.dart';
 import 'package:diandian/domain/models.dart';
 import 'package:diandian/main.dart';
 
@@ -29,11 +30,13 @@ class E2eHarness {
     );
   }
 
-  static Future<E2eHarness> create() async {
+  static Future<E2eHarness> create({String? gitcodeApiBase}) async {
     final dir = _workDir()..createSync(recursive: true);
     final deps = await AppDependencies.bootstrap(
       dataDir: dir.path,
       secretsFile: p.join(dir.path, 'secrets.json'),
+      gitcodeApiBase:
+          gitcodeApiBase ?? GitCodeService.defaultApiBase,
     );
     final harness = E2eHarness._(deps, dir);
     addTearDown(harness.dispose);
