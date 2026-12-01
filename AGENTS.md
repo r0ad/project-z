@@ -172,6 +172,9 @@ flutter test integration_test/ai_settings_flow_test.dart -d windows
 # 检查更新端到端（清单注入、发现新版本、已是最新、404 提示）
 flutter test integration_test/update_check_flow_test.dart -d windows
 
+# 执行日志编辑端到端（灌值、改三栏、改关联里程碑）
+flutter test integration_test/log_editing_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
