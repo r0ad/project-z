@@ -154,6 +154,9 @@ flutter test integration_test/mobile_layout_test.dart -d windows
 # 项目与知识生命周期端到端（状态筛选、删除项目留知识、知识编辑与删除）
 flutter test integration_test/lifecycle_flow_test.dart -d windows
 
+# 里程碑进度与项目状态端到端（勾选驱动进度、自动完成、暂停恢复、删除里程碑）
+flutter test integration_test/milestone_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
