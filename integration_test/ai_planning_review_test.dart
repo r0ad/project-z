@@ -98,7 +98,8 @@ void main() {
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
-    await harness.pumpUntil(tester, find.text('AI 规划项目'));
+    // 不能等项目标题：编辑页的输入框里本来就有这串文字，会提前命中。
+    await harness.pumpUntil(tester, find.textContaining('执行记录'));
 
     final project = (await harness.deps.projects.list()).single;
     final milestones = await harness.deps.milestones.listByProject(project.id);
