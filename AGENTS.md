@@ -90,6 +90,7 @@ Drift schema v1，14 张表：
 - `AiService.planProject`（拆目标/里程碑）、`structureLog`（三栏）、`analyzeProject`（四段分析）、`weeklyReview`（周复盘）、`chatMessages` / `stream`（对话）。
 - 缺配置或 Key 时抛 `AiException`，`userMessage` 是可直接展示的中文。
 - 流式事件：`AiTextDelta / AiReasoningDelta / AiUsageEvent / AiFinished / AiFailure`。
+- 流式结束状态必须可区分：只有收到 `[DONE]` 或非空 `finish_reason` 才算完整结束；EOF 时若两者都没有，`gateway` 产出 `AiFinished(finishReason: 'incomplete')`，`ChatCubit` 保留并落库已生成文本，同时提示「连接中断，回答可能不完整」。不要把这种情况冒充 `stop`。
 
 ### 6.2 供应商
 
@@ -180,6 +181,9 @@ flutter test integration_test/ai_settings_flow_test.dart -d windows
 
 # 检查更新端到端（清单注入、发现新版本、已是最新、404 提示）
 flutter test integration_test/update_check_flow_test.dart -d windows
+
+# 流式中断端到端（半截回答保留、提示可能不完整、落库内容一致）
+flutter test integration_test/chat_stream_interrupt_test.dart -d windows
 
 # 执行日志编辑端到端（灌值、改三栏、改关联里程碑）
 flutter test integration_test/log_editing_flow_test.dart -d windows
@@ -286,7 +290,7 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 
 - 已落地：首启 onboarding、本地备份/恢复、WebDAV/GitCode 远端备份、检查更新、AI 副驾全量数据工具（23 个，只读自动执行 + 写操作确认 + 名称摘要 + 审计）、多会话历史。
 - WebDAV/GitCode 目前有服务层单元测试（本地 HTTP 假服务），尚无真实凭据的端到端验证；Windows 安装包在本机沙箱内只能验证文件复制，注册表/开始菜单写入需在非沙箱用户态运行一次。
-- 聊天暂无「停止生成」按钮；流式失败会保留已生成的部分文本。
+- 聊天暂无「停止生成」按钮；流式失败会保留已生成的部分文本。服务端未发结束标记就断开时，文本保留并提示「连接中断，回答可能不完整」；没有任何文本时只提示重试。
 - 统计页的周复盘是手动触发；没有自动定时生成。
 - 语音输入/播报未接入（已从依赖中移除 `speech_to_text` / `flutter_tts`）。
 - 全局搜索只覆盖项目名/目标与知识库 FTS，不含日志全文的跨项目搜索 UI。
