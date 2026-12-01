@@ -32,9 +32,14 @@ class _BackupPageState extends State<BackupPage> {
   bool _webdavHasPassword = false;
   bool _gitHasToken = false;
 
+  bool _loadStarted = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // AppScope 是 InheritedWidget，只能在 initState 之后读取。
+    if (_loadStarted) return;
+    _loadStarted = true;
     _load();
   }
 
