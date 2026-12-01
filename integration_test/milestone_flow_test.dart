@@ -46,8 +46,16 @@ void main() {
     await tester.tap(add);
     await tester.pumpAndSettle();
     expect(find.text('添加里程碑'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, title);
-    await tester.tap(find.widgetWithText(FilledButton, '添加'));
+    // 详情页本身也有 TextField，必须限定在对话框内取输入框与按钮，
+    // 否则整包跑时会偶发写进背景页的输入框。
+    final dialog = find.byType(AlertDialog);
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)).first,
+      title,
+    );
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.widgetWithText(FilledButton, '添加')),
+    );
     await tester.pumpAndSettle();
     expect(find.text(title), findsOneWidget);
   }

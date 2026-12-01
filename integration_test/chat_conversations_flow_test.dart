@@ -116,6 +116,8 @@ void main() {
     await openHistory(tester);
     await tester.tap(find.text('新对话'));
     await tester.pumpAndSettle();
+    // 焦点在弹层关闭后的下一帧才交还，整包跑时再等一拍避免时序抖动。
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('收到：第一个问题'), findsNothing);
     // 新建对话后输入框自动获得焦点，不需要先点一下。
     expect(composerFocus(tester)?.hasFocus, isTrue);

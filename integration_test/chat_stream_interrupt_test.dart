@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,6 +53,62 @@ class _InterruptingGateway {
     await response.flush();
     // 直接 close：模拟网页端/代理在回答中途把连接掐掉。
     await response.close();
+  }
+}
+
+/// 假网关：先发一段文本，然后一直挂着不结束，直到用例主动放行。
+class _StalledGateway {
+  _StalledGateway._(this._server);
+
+  final HttpServer _server;
+  final _hold = Completer<void>();
+  int requestCount = 0;
+
+  static Future<_StalledGateway> start() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final gateway = _StalledGateway._(server);
+    server.listen(gateway._handle);
+    addTearDown(() => server.close(force: true));
+    return gateway;
+  }
+
+  String get baseUrl => 'http://127.0.0.1:${_server.port}/v1';
+
+  void release() {
+    if (!_hold.isCompleted) _hold.complete();
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    requestCount++;
+    await utf8.decoder.bind(request).join();
+    final response = request.response
+      ..statusCode = HttpStatus.ok
+      ..bufferOutput = false
+      ..headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
+    response.write(
+      'data: ${jsonEncode({
+        'id': 'e2e',
+        'object': 'chat.completion.chunk',
+        'choices': [
+          {
+            'index': 0,
+            'delta': {'content': '我先整理到一半'},
+            'finish_reason': null,
+          },
+        ],
+      })}\n\n',
+    );
+    await response.flush();
+    await _hold.future;
+    try {
+      await response.close();
+    } catch (_) {
+      // 客户端已经主动取消请求，关连接失败可以忽略。
+    }
   }
 }
 
@@ -197,5 +254,48 @@ void main() {
     expect(assistants, hasLength(1));
     expect(assistants.single.content, contains('先接通接口'));
     expect(gateway.requestCount, 2);
+  }, timeout: const Timeout(Duration(minutes: 6)));
+
+  testWidgets('生成中点停止会保留已生成内容并提示', (tester) async {
+    final gateway = await _StalledGateway.start();
+    final harness = await E2eHarness.create();
+    await harness.useLocalAi(gateway.baseUrl);
+    await harness.pumpApp(tester);
+
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    final ask = find.widgetWithText(OutlinedButton, '问问点点');
+    await tester.ensureVisible(ask);
+    await tester.pumpAndSettle();
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, '帮我整理今天的记录');
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await harness.pumpUntil(
+      tester,
+      find.textContaining('我先整理到一半'),
+      reason: '等待第一段文本出现',
+    );
+
+    await tester.tap(find.byTooltip('停止生成'));
+    await harness.pumpUntil(
+      tester,
+      find.textContaining('已停止生成'),
+      reason: '停止后要告诉用户回答可能不完整',
+    );
+
+    final conversations = await harness.deps.chats.conversations();
+    final messages = await harness.deps.chats.messages(conversations.single.id);
+    final assistants = messages
+        .where((m) => m.role == ChatRole.assistant)
+        .toList();
+    expect(assistants, hasLength(1));
+    expect(assistants.single.content, contains('我先整理到一半'));
+    expect(gateway.requestCount, 1);
+
+    gateway.release();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('我先整理到一半'), findsWidgets);
   }, timeout: const Timeout(Duration(minutes: 6)));
 }
