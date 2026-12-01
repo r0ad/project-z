@@ -8,6 +8,7 @@ import '../../app/app_scope.dart';
 import '../../app/theme.dart';
 import '../../core/app_events.dart';
 import '../../core/ui.dart';
+import '../../data/backup/backup_service.dart';
 import '../../data/backup/remote_backup.dart';
 
 /// 本地 JSON、WebDAV、GitCode 三种备份方式集中在一页，避免设置页过长。
@@ -121,29 +122,13 @@ class _BackupPageState extends State<BackupPage> {
     final bytes = await file.readAsBytes();
     final raw = utf8.decode(bytes);
     if (!mounted) return '已取消导入';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('恢复备份？'),
-        content: const Text('当前所有本地数据会被备份内容替换，且不能撤销。建议先导出一份当前数据。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('恢复'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return '已取消导入';
+    final mode = await _confirmRestore('恢复备份？');
+    if (mode == null) return '已取消导入';
     if (!mounted) return '页面已关闭';
     final deps = AppScope.of(context);
-    final result = await deps.backup.importJson(raw);
+    final result = await deps.backup.importJson(raw, mode: mode);
     AppEvents.bump();
-    return '已恢复 ${result.total} 条记录';
+    return _restoreMessage(result);
   });
 
   Future<void> _saveWebdav() => _run('webdav-save', () async {
@@ -186,11 +171,11 @@ class _BackupPageState extends State<BackupPage> {
     final deps = AppScope.of(context);
     final raw = await deps.webdav.download();
     if (!mounted) return '已取消恢复';
-    final confirmed = await _confirmRestore('从 WebDAV 恢复？');
-    if (!confirmed) return '已取消恢复';
-    final result = await deps.backup.importJson(raw);
+    final mode = await _confirmRestore('从 WebDAV 恢复？');
+    if (mode == null) return '已取消恢复';
+    final result = await deps.backup.importJson(raw, mode: mode);
     AppEvents.bump();
-    return '已从 WebDAV 恢复 ${result.total} 条记录';
+    return 'WebDAV ${_restoreMessage(result)}';
   });
 
   Future<void> _saveGitcode() => _run('git-save', () async {
@@ -229,32 +214,53 @@ class _BackupPageState extends State<BackupPage> {
     final deps = AppScope.of(context);
     final raw = await deps.gitcode.download();
     if (!mounted) return '已取消恢复';
-    final confirmed = await _confirmRestore('从 GitCode 恢复？');
-    if (!confirmed) return '已取消恢复';
-    final result = await deps.backup.importJson(raw);
+    final mode = await _confirmRestore('从 GitCode 恢复？');
+    if (mode == null) return '已取消恢复';
+    final result = await deps.backup.importJson(raw, mode: mode);
     AppEvents.bump();
-    return '已从 GitCode 恢复 ${result.total} 条记录';
+    return 'GitCode ${_restoreMessage(result)}';
   });
 
-  Future<bool> _confirmRestore(String title) async {
-    final confirmed = await showDialog<bool>(
+  /// 让用户选择覆盖还是合并；返回 null 表示取消。
+  Future<BackupRestoreMode?> _confirmRestore(String title) {
+    return showDialog<BackupRestoreMode>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: const Text('当前所有本地数据会被云端备份替换，且不能撤销。'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('覆盖恢复：清空本地数据后写入备份，适合换机或彻底回滚。'),
+            SizedBox(height: 8),
+            Text('合并恢复：保留本地记录，只补备份里没有的条目，本地改动不会被覆盖。'),
+          ],
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context),
             child: const Text('取消'),
           ),
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.pop(context, BackupRestoreMode.merge),
+            child: const Text('合并恢复'),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('恢复'),
+            onPressed: () =>
+                Navigator.pop(context, BackupRestoreMode.overwrite),
+            child: const Text('覆盖恢复'),
           ),
         ],
       ),
     );
-    return confirmed == true;
+  }
+
+  String _restoreMessage(BackupImportResult result) {
+    if (result.mode == BackupRestoreMode.merge) {
+      return '已合并 ${result.total} 条新记录';
+    }
+    return '已恢复 ${result.total} 条记录';
   }
 
   Widget _button(

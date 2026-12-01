@@ -4,12 +4,21 @@ import 'package:drift/drift.dart';
 
 import '../local/app_database.dart';
 
+/// 恢复方式：覆盖会清空本地再写入；合并保留本地，只补备份里没有的记录。
+enum BackupRestoreMode { overwrite, merge }
+
 class BackupImportResult {
-  const BackupImportResult({required this.counts, required this.exportedAt});
+  const BackupImportResult({
+    required this.counts,
+    required this.exportedAt,
+    this.mode = BackupRestoreMode.overwrite,
+  });
 
   final Map<String, int> counts;
   final String exportedAt;
+  final BackupRestoreMode mode;
 
+  /// 覆盖模式是写入总数；合并模式是真正新增的记录数。
   int get total => counts.values.fold(0, (sum, value) => sum + value);
 }
 
@@ -57,7 +66,10 @@ class BackupService {
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
-  Future<BackupImportResult> importJson(String raw) async {
+  Future<BackupImportResult> importJson(
+    String raw, {
+    BackupRestoreMode mode = BackupRestoreMode.overwrite,
+  }) async {
     final dynamic decoded;
     try {
       decoded = jsonDecode(raw);
@@ -82,10 +94,13 @@ class BackupService {
     final tables = rawTables.cast<String, dynamic>();
 
     final counts = <String, int>{};
+    final merge = mode == BackupRestoreMode.merge;
     try {
       await _db.transaction(() async {
-        for (final table in tableNames.reversed) {
-          await _db.customStatement('DELETE FROM $table');
+        if (!merge) {
+          for (final table in tableNames.reversed) {
+            await _db.customStatement('DELETE FROM $table');
+          }
         }
         for (final table in tableNames) {
           final rows = tables[table];
@@ -93,13 +108,18 @@ class BackupService {
           if (rows is! List) {
             throw BackupFormatException('数据表 $table 格式不正确');
           }
+          var inserted = 0;
           for (final row in rows) {
             if (row is! Map) {
               throw BackupFormatException('数据表 $table 的记录格式不正确');
             }
-            await _insertRow(table, row.cast<String, dynamic>());
+            inserted += await _insertRow(
+              table,
+              row.cast<String, dynamic>(),
+              ignoreExisting: merge,
+            );
           }
-          counts[table] = rows.length;
+          if (inserted > 0) counts[table] = inserted;
         }
       });
     } on BackupFormatException {
@@ -111,11 +131,16 @@ class BackupService {
     return BackupImportResult(
       counts: counts,
       exportedAt: map['exportedAt']?.toString() ?? '',
+      mode: mode,
     );
   }
 
-  Future<void> _insertRow(String table, Map<String, dynamic> row) async {
-    if (row.isEmpty) return;
+  Future<int> _insertRow(
+    String table,
+    Map<String, dynamic> row, {
+    bool ignoreExisting = false,
+  }) async {
+    if (row.isEmpty) return 0;
     final columns = row.keys.toList();
     for (final column in columns) {
       if (!RegExp(r'^[a-z_][a-z0-9_]*$').hasMatch(column)) {
@@ -123,8 +148,9 @@ class BackupService {
       }
     }
     final placeholders = List.filled(columns.length, '?').join(', ');
-    await _db.customInsert(
-      'INSERT INTO $table (${columns.join(', ')}) VALUES ($placeholders)',
+    final keyword = ignoreExisting ? 'INSERT OR IGNORE' : 'INSERT';
+    return _db.customUpdate(
+      '$keyword INTO $table (${columns.join(', ')}) VALUES ($placeholders)',
       variables: [
         for (final column in columns)
           Variable<Object>(_normalizeValue(row[column])),

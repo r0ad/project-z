@@ -94,6 +94,64 @@ void main() {
     expect(restoredKnowledge.single.projectIds, contains(projectId));
   });
 
+  test('merge keeps local edits and only fills missing rows', () async {
+    final raw = await backup.exportJson();
+    final local = (await projects.getById(projectId))!;
+    await projects.updateProject(
+      Project(
+        id: local.id,
+        title: '本地改名项目',
+        description: local.description,
+        goal: local.goal,
+        status: local.status,
+        progress: local.progress,
+        color: local.color,
+        startDate: local.startDate,
+        dueDate: local.dueDate,
+        completedAt: local.completedAt,
+        sortOrder: local.sortOrder,
+        createdAt: local.createdAt,
+        updatedAt: local.updatedAt + 1,
+      ),
+    );
+    final entry = (await knowledge.list()).single;
+    await knowledge.delete(entry.id);
+
+    final result = await backup.importJson(
+      raw,
+      mode: BackupRestoreMode.merge,
+    );
+    expect(result.mode, BackupRestoreMode.merge);
+    expect((await projects.getById(projectId))!.title, '本地改名项目');
+    expect((await knowledge.list()).single.title, '备份知识');
+    expect(result.counts['knowledge_entries'], 1);
+    expect(result.counts.containsKey('projects'), isFalse);
+  });
+
+  test('overwrite still replaces local edits', () async {
+    final raw = await backup.exportJson();
+    final local = (await projects.getById(projectId))!;
+    await projects.updateProject(
+      Project(
+        id: local.id,
+        title: '本地改名项目',
+        description: local.description,
+        goal: local.goal,
+        status: local.status,
+        progress: local.progress,
+        color: local.color,
+        startDate: local.startDate,
+        dueDate: local.dueDate,
+        completedAt: local.completedAt,
+        sortOrder: local.sortOrder,
+        createdAt: local.createdAt,
+        updatedAt: local.updatedAt + 1,
+      ),
+    );
+    await backup.importJson(raw);
+    expect((await projects.getById(projectId))!.title, '备份项目');
+  });
+
   test('rejects a backup with wrong format or newer version', () async {
     expect(
       () => backup.importJson('{"format":"other","version":1,"tables":{}}'),
