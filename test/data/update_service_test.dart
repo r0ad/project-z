@@ -141,6 +141,23 @@ void main() {
     );
   });
 
+  test('reports a missing manifest path as not found', () async {
+    await settings.set(
+      UpdateService.manifestKey,
+      'http://127.0.0.1:${server.port}/missing',
+    );
+    expect(
+      () => updates.check(currentVersion: '2.1.0'),
+      throwsA(
+        isA<UpdateException>().having(
+          (e) => e.message,
+          'message',
+          '更新地址不存在',
+        ),
+      ),
+    );
+  });
+
   test('supports the legacy version.json manifest', () async {
     await settings.set(
       UpdateService.manifestKey,

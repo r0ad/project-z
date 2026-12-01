@@ -76,6 +76,9 @@ class UpdateService {
       if (response.statusCode == 403) {
         throw const UpdateException('GitHub 暂时限流，请稍后重试');
       }
+      if (response.statusCode == 404) {
+        throw const UpdateException('更新地址不存在');
+      }
       final data = _decode(response.data);
       if (data == null) throw const UpdateException('更新清单为空');
       final info = _parse(data);
