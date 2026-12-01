@@ -105,10 +105,10 @@ void main() {
 
     await tester.tap(find.widgetWithText(OutlinedButton, '下载并恢复').first);
     await harness.pumpUntil(tester, find.text('从 WebDAV 恢复？'));
-    await tester.tap(find.widgetWithText(FilledButton, '恢复'));
+    await tester.tap(find.widgetWithText(FilledButton, '覆盖恢复'));
     await harness.pumpUntil(
       tester,
-      find.textContaining('已从 WebDAV 恢复'),
+      find.textContaining('已恢复'),
       reason: '未看到恢复完成提示',
     );
 
@@ -149,5 +149,78 @@ void main() {
     expect(server.uploaded, isNull);
     final projects = await tester.runAsync(() => harness.deps.projects.list());
     expect(projects!.map((p) => p.title), contains('不能被覆盖'));
+  });
+
+  testWidgets('合并恢复保留本地改动并补回缺失记录', (tester) async {
+    final harness = await E2eHarness.create();
+    final server = await _FakeWebDav.start();
+    addTearDown(server.close);
+    await tester.runAsync(
+      () => harness.deps.projects.create(const ProjectDraft(title: '合并验证项目')),
+    );
+    await tester.runAsync(
+      () => harness.deps.knowledge.create(
+        const KnowledgeDraft(title: '会被删掉的知识', content: '合并后应补回'),
+      ),
+    );
+    await harness.pumpApp(tester, showWelcome: false);
+
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    final backupEntry = find.text('备份与恢复');
+    await tester.ensureVisible(backupEntry);
+    await tester.tap(backupEntry);
+    await harness.pumpUntil(tester, find.text('WebDAV 地址'));
+    await tester.enterText(find.byType(TextField).at(0), server.baseUrl);
+    await tester.enterText(find.byType(TextField).at(1), _FakeWebDav.user);
+    await tester.enterText(find.byType(TextField).at(2), _FakeWebDav.password);
+    await tester.tap(find.widgetWithText(FilledButton, '保存配置').first);
+    await harness.pumpUntil(tester, find.text('WebDAV 配置已保存'));
+    await tester.tap(find.widgetWithText(OutlinedButton, '上传备份').first);
+    await harness.pumpUntil(tester, find.text('已上传到 WebDAV'));
+
+    final projects = await tester.runAsync(() => harness.deps.projects.list());
+    final local = projects!.single;
+    await tester.runAsync(
+      () => harness.deps.projects.updateProject(
+        Project(
+          id: local.id,
+          title: '本地改过的名字',
+          description: local.description,
+          goal: local.goal,
+          status: local.status,
+          progress: local.progress,
+          color: local.color,
+          startDate: local.startDate,
+          dueDate: local.dueDate,
+          completedAt: local.completedAt,
+          sortOrder: local.sortOrder,
+          createdAt: local.createdAt,
+          updatedAt: local.updatedAt + 1,
+        ),
+      ),
+    );
+    final knowledge = await tester.runAsync(() => harness.deps.knowledge.list());
+    await tester.runAsync(
+      () => harness.deps.knowledge.delete(knowledge!.single.id),
+    );
+    AppEvents.bump();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '下载并恢复').first);
+    await harness.pumpUntil(tester, find.text('从 WebDAV 恢复？'));
+    await tester.tap(find.widgetWithText(OutlinedButton, '合并恢复'));
+    await harness.pumpUntil(
+      tester,
+      find.textContaining('已合并'),
+      reason: '未看到合并完成提示',
+    );
+
+    final restored = await tester.runAsync(() => harness.deps.projects.list());
+    expect(restored!.single.title, '本地改过的名字');
+    final restoredKnowledge = await tester.runAsync(
+      () => harness.deps.knowledge.list(),
+    );
+    expect(restoredKnowledge!.single.title, '会被删掉的知识');
   });
 }
