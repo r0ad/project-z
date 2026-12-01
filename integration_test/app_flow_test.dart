@@ -43,7 +43,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '端到端验证项目');
-    await tester.tap(find.widgetWithText(FilledButton, '创建项目'));
+    final createButton = find.widgetWithText(FilledButton, '创建项目');
+    await tester.ensureVisible(createButton);
+    await tester.pumpAndSettle();
+    await tester.tap(createButton);
     await tester.pumpAndSettle();
     expect(find.text('端到端验证项目'), findsWidgets);
 
@@ -63,8 +66,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '端到端知识');
     await tester.enterText(find.byType(TextField).at(1), '端到端测试写入的正文。');
-    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    final saveButton = find.widgetWithText(FilledButton, '保存');
+    await tester.ensureVisible(saveButton);
     await tester.pumpAndSettle();
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    // 保存成功应以「编辑器关闭 + 数据真的落库」为准，不能只命中输入框里的文字。
+    expect(saveButton, findsNothing);
     expect(find.text('端到端知识'), findsWidgets);
+    final titles = (await harness.deps.knowledge.list()).map((e) => e.title);
+    expect(titles, contains('端到端知识'));
   }, timeout: const Timeout(Duration(minutes: 6)));
 }

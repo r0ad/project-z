@@ -94,8 +94,12 @@ void main() {
 
     await tester.tap(find.text('进入点点'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('问问点点'));
+    final ask = find.widgetWithText(OutlinedButton, '问问点点');
+    await tester.ensureVisible(ask);
     await tester.pumpAndSettle();
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(find.text('AI 副驾'), findsWidgets);
 
     await tester.enterText(find.byType(TextField).last, '把账号定位记到知识库');
     await tester.tap(find.byIcon(Icons.arrow_upward));
@@ -136,8 +140,12 @@ void main() {
 
     await tester.tap(find.text('进入点点'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('问问点点'));
+    final ask = find.widgetWithText(OutlinedButton, '问问点点');
+    await tester.ensureVisible(ask);
     await tester.pumpAndSettle();
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(find.text('AI 副驾'), findsWidgets);
 
     await tester.enterText(find.byType(TextField).last, '把账号定位记到知识库');
     await tester.tap(find.byIcon(Icons.arrow_upward));

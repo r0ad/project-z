@@ -10,7 +10,8 @@ import 'package:diandian/main.dart';
 
 /// 端到端用例共用的启动夹具：临时数据目录、依赖装配、窗口尺寸与清理。
 ///
-/// 临时目录落在仓库 `build/e2e/` 下——沙箱和 CI 里系统临时目录可能不可写。
+/// 桌面端落在仓库 `build/e2e/`（沙箱和 CI 里系统临时目录可能不可写）；
+/// 移动端当前目录是只读的 `/`，改用应用自己的临时目录。
 class E2eHarness {
   E2eHarness._(this.deps, this._dir);
 
@@ -18,15 +19,18 @@ class E2eHarness {
   final Directory _dir;
   bool _disposed = false;
 
+  static Directory _workDir() {
+    final name = 'e2e_run_${DateTime.now().microsecondsSinceEpoch}';
+    if (Platform.isAndroid || Platform.isIOS) {
+      return Directory(p.join(Directory.systemTemp.path, name));
+    }
+    return Directory(
+      p.join(Directory.current.path, 'build', 'e2e', name),
+    );
+  }
+
   static Future<E2eHarness> create() async {
-    final dir = Directory(
-      p.join(
-        Directory.current.path,
-        'build',
-        'e2e',
-        'run_${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    )..createSync(recursive: true);
+    final dir = _workDir()..createSync(recursive: true);
     final deps = await AppDependencies.bootstrap(
       dataDir: dir.path,
       secretsFile: p.join(dir.path, 'secrets.json'),

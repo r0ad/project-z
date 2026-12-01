@@ -144,6 +144,9 @@ flutter test
 # 端到端（真实 AppRoot + 真实 Drift，Windows 桌面）
 flutter test integration_test -d windows
 
+# 端到端（Android 模拟器，先 adb devices 确认 emulator-5554 在线）
+flutter test integration_test -d emulator-5554
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
