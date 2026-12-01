@@ -141,6 +141,9 @@ flutter analyze
 # 单元 / 数据层 / Widget（不需要设备）
 flutter test
 
+# 端到端（真实 AppRoot + 真实 Drift，Windows 桌面）
+flutter test integration_test -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
@@ -158,6 +161,7 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 - `flutter test` 里 `sqlite3.openInMemory()` 使用原生资产；**不要加 `sqlite3_flutter_libs`**（已 EOL）。
 - 涉及数据库或 UI 的改动，至少跑 `flutter analyze` + `flutter test`；关键路径还要启动 Windows 版走一遍。
 - 沙箱环境如果无法写 AppData：`DIANDIAN_DATA_DIR` 覆盖数据库目录；`DIANDIAN_SECRETS_FILE` 覆盖 Key 存储（见 §6.3）。
+- 端到端测试通过 `AppDependencies.bootstrap(dataDir:, secretsFile:)` 注入临时目录，不读写用户真实数据；这两个参数**只给自动化用**，生产入口不传，测试结束由用例清理目录。
 
 ## 8. 构建与 CI
 
