@@ -1,13 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
-import 'package:diandian/app/app_dependencies.dart';
 import 'package:diandian/domain/models.dart';
-import 'package:diandian/main.dart';
+
+import 'support/e2e_harness.dart';
 
 /// 真实启动 App 的端到端冒烟测试：
 /// 首次引导 → 创建项目 → 沉淀知识 → 标签折叠。
@@ -17,43 +14,17 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('首次引导到建项目、建知识、标签折叠', (tester) async {
-    // 沙箱/CI 下系统临时目录可能不可写，统一落在仓库 build/ 下。
-    final tempDir = Directory(
-      p.join(
-        Directory.current.path,
-        'build',
-        'e2e',
-        'run_${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    )..createSync(recursive: true);
-    addTearDown(() {
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
-    });
-
-    final deps = await AppDependencies.bootstrap(
-      dataDir: tempDir.path,
-      secretsFile: p.join(tempDir.path, 'secrets.json'),
-    );
-    addTearDown(deps.database.close);
+    final harness = await E2eHarness.create();
 
     // 预置 10 个标签：宽屏折叠阈值 8 → 「更多 +2」；窄屏阈值 4 → 「更多 +6」。
-    await deps.knowledge.create(
+    await harness.seedKnowledge(
       KnowledgeDraft(
         title: '标签折叠预置数据',
         content: '用于验证知识库标签折叠。',
         tagNames: List.generate(10, (i) => '标签$i'),
       ),
     );
-
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      AppRoot(dependencies: deps, showWelcome: true),
-    );
-    await tester.pumpAndSettle();
+    await harness.pumpApp(tester);
 
     // 1. 首次引导进入主界面。
     await tester.tap(find.text('进入点点'));
