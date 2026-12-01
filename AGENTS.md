@@ -131,7 +131,7 @@ Drift schema v1，14 张表：
 - 本地备份：`BackupService.exportJson()` / `importJson()`，14 表、格式 `diandian-backup`、版本 1、**不导出 API Key**；导入在事务内完成，失败回滚。
 - 恢复有两种模式（`BackupRestoreMode`）：`overwrite` 清空后写入（默认，旧行为），`merge` 保留本地、只 `INSERT OR IGNORE` 补缺失主键并按父表→子表顺序写入。界面对话框三选一（取消/合并恢复/覆盖恢复），三条入口（本地文件、WebDAV、GitCode）共用；合并的 `counts` 只统计真正新增的行。
 - WebDAV：`WebDavService`，`settings` 键 `webdav_url/webdav_username`，密码在 `SecretStore` 的 `webdav_password`，固定文件名 `diandian-backup.json`。
-- GitCode：`GitCodeService`，OpenAPI v5 `https://gitcode.com/api/v5`，`settings` 键 `gitcode_repo/gitcode_branch/gitcode_path`，token 在 `SecretStore` 的 `gitcode_token`；上传先查 sha，再 POST/PUT contents。
+- GitCode：`GitCodeService`，OpenAPI v5 默认 `https://gitcode.com/api/v5`（构造函数 `apiBaseUrl` 可注入，`AppDependencies.bootstrap(gitcodeApiBase:)` 仅供自动化/自托管），`settings` 键 `gitcode_repo/gitcode_branch/gitcode_path`，token 在 `SecretStore` 的 `gitcode_token`；上传先查 sha，再 POST/PUT contents。**4xx 必须显式检查**：Dio 的 `validateStatus` 放行 <500 响应，`upload()`/`_remoteSha()` 不判状态码会让 Token 失效静默成功；404 表示远端无文件，其余 4xx 抛 `BackupRemoteException`。
 - 更新：`UpdateService` 默认读 Release 静态清单 `https://github.com/r0ad/project-z/releases/latest/download/version.json`（避免 GitHub API 匿名限流），也兼容 GitHub API 与旧 `version.json`（对象或数组）；`settings.update_manifest_url` 可覆盖。下载按平台选 Windows 安装包/便携 zip、Android APK、iOS 页面。
 - 以上服务都不在页面里直接拼 HTTP；UI 在 `features/backup/` 与 `features/settings/`。
 
@@ -185,6 +185,9 @@ flutter test integration_test/knowledge_favorites_flow_test.dart -d windows
 
 # 知识中文搜索端到端（搜索子串、叠加标签与收藏、清空关键词）
 flutter test integration_test/knowledge_search_flow_test.dart -d windows
+
+# GitCode 备份端到端（注入假 API、上传、删库恢复、Token 失效不写远端）
+flutter test integration_test/gitcode_backup_flow_test.dart -d windows
 
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
