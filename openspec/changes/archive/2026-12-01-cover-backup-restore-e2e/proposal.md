@@ -1,10 +1,10 @@
 # 端到端覆盖 WebDAV 备份与恢复
 
-## 为什么
+## Why
 
 备份/恢复是唯一会整库替换的路径：`BackupService.importJson` 在事务里清空 14 张表再写入。这条路径目前只有服务层单测（本地假 HTTP），没有一条用例从真实 UI 走完「上传 → 数据被删 → 下载恢复 → 数据回来」，恢复后页面是否刷新、`AppEvents.bump()` 是否真的让列表重载，都没有证据。
 
-## 改什么
+## What Changes
 
 - 新增 `integration_test/backup_flow_test.dart`：
   - 用本地 `HttpServer` 实现最小 WebDAV（PUT 保存、GET 返回，校验 Basic Auth）。
