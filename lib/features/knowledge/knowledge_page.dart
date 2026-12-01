@@ -8,6 +8,7 @@ import '../../core/formatters.dart';
 import '../../core/ui.dart';
 import '../../domain/models.dart';
 import 'knowledge_cubit.dart';
+import 'widgets/tag_filter_bar.dart';
 
 class KnowledgePage extends StatelessWidget {
   const KnowledgePage({super.key});
@@ -85,47 +86,14 @@ class _KnowledgeView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilterChip(
-                              label: const Text('全部'),
-                              selected:
-                                  !state.favoritesOnly && state.tagId == null,
-                              onSelected: (_) {
-                                if (state.tagId != null) {
-                                  context.read<KnowledgeCubit>().selectTag(
-                                    null,
-                                  );
-                                } else if (state.favoritesOnly) {
-                                  context
-                                      .read<KnowledgeCubit>()
-                                      .toggleFavoritesOnly();
-                                }
-                              },
-                              showCheckmark: false,
-                            ),
-                            FilterChip(
-                              avatar: const Icon(Icons.star, size: 16),
-                              label: const Text('收藏'),
-                              selected: state.favoritesOnly,
-                              onSelected: (_) => context
-                                  .read<KnowledgeCubit>()
-                                  .toggleFavoritesOnly(),
-                              showCheckmark: false,
-                            ),
-                            for (final tag in state.tags)
-                              FilterChip(
-                                label: Text(tag.name),
-                                selected: state.tagId == tag.id,
-                                onSelected: (_) =>
-                                    context.read<KnowledgeCubit>().selectTag(
-                                      state.tagId == tag.id ? null : tag.id,
-                                    ),
-                                showCheckmark: false,
-                              ),
-                          ],
+                        TagFilterBar(
+                          tags: state.tags,
+                          selectedTagId: state.tagId,
+                          favoritesOnly: state.favoritesOnly,
+                          onSelectTag: context.read<KnowledgeCubit>().selectTag,
+                          onToggleFavorites: () => context
+                              .read<KnowledgeCubit>()
+                              .toggleFavoritesOnly(),
                         ),
                         const SizedBox(height: 16),
                         if (state.loading)
