@@ -147,6 +147,9 @@ flutter test integration_test -d windows
 # 端到端（Android 模拟器，先 adb devices 确认 emulator-5554 在线）
 flutter test integration_test -d emulator-5554
 
+# 窄屏布局端到端（390×844：底部导航、标签折叠、更多面板）
+flutter test integration_test/mobile_layout_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
