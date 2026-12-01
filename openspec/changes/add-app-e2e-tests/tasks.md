@@ -21,3 +21,4 @@
 - [x] 3.1 `AGENTS.md` 增加端到端测试命令与「仅自动化使用」的参数边界。验证：文档审阅。
 - [x] 3.2 运行 `flutter analyze` 与 `flutter test`，确认既有测试不受影响。验证：analyze 仅 5 条既有 `tool/*` info；`flutter test` 70 过 1 跳过。
 - [x] 3.3 每完成一个可验证单元提交一次 commit。验证：`git log --oneline`。
+- [x] 3.4 CI 增加 Windows 桌面端到端 job。验证：`.github/workflows/ci.yml` 的 `e2e` job 与本地命令一致。

@@ -51,6 +51,19 @@ jobs:
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
 
+  e2e:
+    name: E2E (Windows desktop)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test integration_test -d windows --reporter expanded
+
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
