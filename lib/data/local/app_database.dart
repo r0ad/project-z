@@ -356,6 +356,8 @@ LazyDatabase openAppDatabase({String? dataDir}) {
       dir = Directory(override)..createSync(recursive: true);
     } else {
       dir = await getApplicationSupportDirectory();
+      // 首次启动时系统只给路径、不一定已经建目录；SQLite 不会替我们建。
+      if (!dir.existsSync()) dir.createSync(recursive: true);
     }
     final file = File(p.join(dir.path, 'diandian.sqlite'));
     return NativeDatabase.createInBackground(file);
