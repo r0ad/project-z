@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../app/app_dependencies.dart';
+import '../../domain/repositories.dart';
 import '../../domain/models.dart';
 
 class KnowledgeState extends Equatable {
@@ -32,6 +32,7 @@ class KnowledgeState extends Equatable {
     String? query,
     bool? favoritesOnly,
     String? tagId,
+    bool clearTag = false,
     String? error,
   }) {
     return KnowledgeState(
@@ -40,7 +41,7 @@ class KnowledgeState extends Equatable {
       tags: tags ?? this.tags,
       query: query ?? this.query,
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
-      tagId: tagId,
+      tagId: clearTag ? null : (tagId ?? this.tagId),
       error: error,
     );
   }
@@ -58,20 +59,20 @@ class KnowledgeState extends Equatable {
 }
 
 class KnowledgeCubit extends Cubit<KnowledgeState> {
-  KnowledgeCubit(this._deps) : super(const KnowledgeState());
+  KnowledgeCubit(this._knowledge) : super(const KnowledgeState());
 
-  final AppDependencies _deps;
+  final KnowledgeRepository _knowledge;
   Timer? _debounce;
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, error: null));
     try {
-      final entries = await _deps.knowledge.list(
+      final entries = await _knowledge.list(
         query: state.query,
         favoritesOnly: state.favoritesOnly,
         tagId: state.tagId,
       );
-      final tags = await _deps.knowledge.allTags();
+      final tags = await _knowledge.allTags();
       emit(state.copyWith(loading: false, entries: entries, tags: tags));
     } catch (e) {
       emit(state.copyWith(loading: false, error: e.toString()));
@@ -92,12 +93,12 @@ class KnowledgeCubit extends Cubit<KnowledgeState> {
   }
 
   void selectTag(String? tagId) {
-    emit(state.copyWith(tagId: tagId));
+    emit(state.copyWith(tagId: tagId, clearTag: tagId == null));
     load();
   }
 
   Future<void> toggleFavorite(KnowledgeEntry entry) async {
-    await _deps.knowledge.toggleFavorite(entry.id);
+    await _knowledge.toggleFavorite(entry.id);
     await load();
   }
 

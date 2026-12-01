@@ -17,7 +17,7 @@ class KnowledgePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
     return BlocProvider(
-      create: (_) => KnowledgeCubit(deps)..load(),
+      create: (_) => KnowledgeCubit(deps.knowledge)..load(),
       child: const _KnowledgeView(),
     );
   }
