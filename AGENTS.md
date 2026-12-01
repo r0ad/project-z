@@ -166,6 +166,9 @@ flutter test integration_test/ai_planning_review_test.dart -d windows
 # AI 失败与空结果端到端（未配置 AI 的提示、搜索无结果空态）
 flutter test integration_test/ai_failure_empty_test.dart -d windows
 
+# AI 供应商配置端到端（设置页表单保存、Key 边界、配置后对话可用）
+flutter test integration_test/ai_settings_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
