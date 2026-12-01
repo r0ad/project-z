@@ -124,6 +124,7 @@ void main() {
   late AppDatabase db;
   late _Gateway gateway;
   late ChatCubit cubit;
+  late DriftChatRepository chatsRepo;
 
   Future<void> build(List<List<AiStreamEvent>> rounds, {bool supportsTools = true}) async {
     db = AppDatabase(NativeDatabase.memory());
@@ -137,6 +138,7 @@ void main() {
       secrets: secrets,
       settings: settings,
     );
+    chatsRepo = DriftChatRepository(db);
     final projects = DriftProjectRepository(db);
     final tools = ProjectTools(
       projects: projects,
@@ -152,7 +154,7 @@ void main() {
       logs: DriftLogRepository(db),
       insights: DriftInsightRepository(db),
       knowledge: DriftKnowledgeRepository(db),
-      chats: DriftChatRepository(db),
+      chats: chatsRepo,
       aiConfigs: configs,
       settings: settings,
       stats: DriftStatsRepository(db),
@@ -187,6 +189,34 @@ void main() {
     expect(text, contains('我正在整理'));
     expect(cubit.state.error, contains('连接中断'));
     expect(cubit.state.sending, isFalse);
+  });
+
+  test('重新生成替换半截回答且不重复用户消息', () async {
+    await build([
+      [
+        const AiTextDelta('我正在整理'),
+        const AiFinished(finishReason: 'incomplete'),
+      ],
+      [
+        const AiTextDelta('整理好了。'),
+        const AiFinished(finishReason: 'stop'),
+      ],
+    ]);
+
+    await cubit.send('整理一下');
+    expect(cubit.state.interrupted, isTrue);
+
+    await cubit.retryInterrupted();
+
+    expect(cubit.state.interrupted, isFalse);
+    expect(cubit.state.error, isNull);
+    expect(
+      cubit.state.messages.map((m) => m.content).toList(),
+      ['整理一下', '整理好了。'],
+    );
+    final stored = await chatsRepo.messages(cubit.state.conversationId!);
+    expect(stored.map((m) => m.content).toList(), ['整理一下', '整理好了。']);
+    expect(gateway.calls, 2);
   });
 
   test('DSML 回退执行只读工具，标记不进正文', () async {

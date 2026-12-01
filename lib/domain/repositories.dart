@@ -71,6 +71,9 @@ abstract interface class ChatRepository {
   });
   Future<List<ChatMessage>> messages(String conversationId);
   Future<ChatMessage> appendMessage(ChatMessage message);
+
+  /// 删除单条消息（用于重新生成时替换上一轮半截回答）。
+  Future<void> deleteMessage(String id);
   Future<void> renameConversation(String id, String title);
   Future<void> deleteConversation(String id);
 }

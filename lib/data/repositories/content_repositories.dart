@@ -419,6 +419,11 @@ class DriftChatRepository implements ChatRepository {
   }
 
   @override
+  Future<void> deleteMessage(String id) async {
+    await (_db.delete(_db.chatMessages)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
   Future<ChatMessage> appendMessage(ChatMessage message) async {
     await _db
         .into(_db.chatMessages)

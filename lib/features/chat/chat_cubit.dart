@@ -38,6 +38,7 @@ class ChatState extends Equatable {
     this.streamingReasoning = '',
     this.pendingTools = const [],
     this.error,
+    this.interrupted = false,
   });
 
   final bool loading;
@@ -51,6 +52,9 @@ class ChatState extends Equatable {
   final List<PendingToolCall> pendingTools;
   final String? error;
 
+  /// 最后一轮回答因连接中断而未完成，可原地重新生成。
+  final bool interrupted;
+
   ChatState copyWith({
     bool? loading,
     bool? sending,
@@ -63,6 +67,7 @@ class ChatState extends Equatable {
     String? streamingReasoning,
     List<PendingToolCall>? pendingTools,
     String? error,
+    bool? interrupted,
   }) {
     return ChatState(
       loading: loading ?? this.loading,
@@ -77,6 +82,7 @@ class ChatState extends Equatable {
       streamingReasoning: streamingReasoning ?? this.streamingReasoning,
       pendingTools: pendingTools ?? this.pendingTools,
       error: error,
+      interrupted: interrupted ?? this.interrupted,
     );
   }
 
@@ -92,6 +98,7 @@ class ChatState extends Equatable {
     streamingReasoning,
     pendingTools,
     error,
+    interrupted,
   ];
 }
 
@@ -171,6 +178,7 @@ class ChatCubit extends Cubit<ChatState> {
         streamingText: '',
         streamingReasoning: '',
         error: null,
+        interrupted: false,
       ),
     );
     try {
@@ -196,6 +204,7 @@ class ChatCubit extends Cubit<ChatState> {
         streamingText: '',
         streamingReasoning: '',
         error: null,
+        interrupted: false,
       ),
     );
   }
@@ -219,6 +228,7 @@ class ChatCubit extends Cubit<ChatState> {
             streamingText: '',
             streamingReasoning: '',
             error: null,
+            interrupted: false,
           ),
         );
       } else {
@@ -240,6 +250,7 @@ class ChatCubit extends Cubit<ChatState> {
         streamingText: '',
         streamingReasoning: '',
         pendingTools: const [],
+        interrupted: false,
       ),
     );
     try {
@@ -466,6 +477,7 @@ class ChatCubit extends Cubit<ChatState> {
           streamingReasoning: '',
           pendingTools: const [],
           error: result.incomplete ? '连接中断，回答可能不完整。' : null,
+          interrupted: result.incomplete,
         ),
       );
       return;
@@ -618,6 +630,59 @@ class ChatCubit extends Cubit<ChatState> {
       failure: failure,
       incomplete: incomplete,
     );
+  }
+
+  /// 删除本轮半截回答并重发同一条用户消息。
+  Future<void> retryInterrupted() async {
+    if (!state.interrupted || state.sending || state.conversationId == null) {
+      return;
+    }
+    final messages = [...state.messages];
+    final lastUser = messages.lastIndexWhere((m) => m.role == ChatRole.user);
+    if (lastUser < 0) return;
+
+    final base =
+        _lastBaseMessages ??
+        _deps.ai.chatMessages(
+          userMessage: messages[lastUser].content,
+          history: messages.sublist(0, lastUser),
+          project: _project,
+          workspaceContext: _workspaceContext,
+        );
+
+    for (final message in messages.sublist(lastUser + 1)) {
+      if (message.role != ChatRole.assistant) continue;
+      try {
+        await _deps.chats.deleteMessage(message.id);
+      } catch (_) {
+        emit(state.copyWith(error: '重新生成失败，请重试'));
+        return;
+      }
+    }
+
+    _lastBaseMessages = base;
+    emit(
+      state.copyWith(
+        messages: messages.sublist(0, lastUser + 1),
+        interrupted: false,
+        sending: true,
+        error: null,
+        streamingText: '',
+        streamingReasoning: '',
+        pendingTools: const [],
+      ),
+    );
+    try {
+      final supportsTools = await _deps.ai.supportsTools();
+      await _respond(
+        base,
+        tools: supportsTools ? _deps.projectTools.definitions : null,
+      );
+    } on ai.AiException catch (e) {
+      emit(state.copyWith(sending: false, error: e.userMessage));
+    } catch (e) {
+      emit(state.copyWith(sending: false, error: e.toString()));
+    }
   }
 
   Future<ChatMessage> _appendAssistant(String content) async {

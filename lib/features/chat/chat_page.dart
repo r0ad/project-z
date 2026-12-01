@@ -104,9 +104,7 @@ class _ChatViewState extends State<_ChatView> {
       isScrollControlled: true,
       builder: (_) => BlocProvider.value(
         value: cubit,
-        child: _ConversationSheet(
-          onNewConversation: () => startNew = true,
-        ),
+        child: _ConversationSheet(onNewConversation: () => startNew = true),
       ),
     );
     // 弹层里点「新对话」时，焦点要等弹层真正关闭后再交还输入框，
@@ -213,6 +211,19 @@ class _ChatViewState extends State<_ChatView> {
                   busy: state.sending,
                   onConfirm: () => context.read<ChatCubit>().confirmPending(),
                   onReject: () => context.read<ChatCubit>().rejectPending(),
+                ),
+              if (state.interrupted && !state.sending)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          context.read<ChatCubit>().retryInterrupted(),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('重新生成'),
+                    ),
+                  ),
                 ),
               SafeArea(
                 top: false,
