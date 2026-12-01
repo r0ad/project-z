@@ -343,9 +343,14 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-LazyDatabase openAppDatabase() {
+/// 打开应用数据库。
+///
+/// [dataDir] 仅用于自动化测试（集成测试/端到端）；生产入口不传，回落到
+/// `DIANDIAN_DATA_DIR` 或系统 Application Support。
+LazyDatabase openAppDatabase({String? dataDir}) {
   return LazyDatabase(() async {
-    final override = Platform.environment['DIANDIAN_DATA_DIR'];
+    final override =
+        dataDir ?? Platform.environment['DIANDIAN_DATA_DIR'];
     final Directory dir;
     if (override != null && override.isNotEmpty) {
       dir = Directory(override)..createSync(recursive: true);

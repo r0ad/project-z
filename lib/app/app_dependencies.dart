@@ -57,9 +57,15 @@ class AppDependencies {
   final GitCodeService gitcode;
   final UpdateService updates;
 
-  static Future<AppDependencies> bootstrap() async {
-    final database = AppDatabase(openAppDatabase());
-    final secretsPath = Platform.environment['DIANDIAN_SECRETS_FILE'];
+  /// [dataDir] / [secretsFile] 仅用于集成测试等自动化场景；生产入口不传，
+  /// 仍走 `DIANDIAN_DATA_DIR` / `DIANDIAN_SECRETS_FILE` / 系统安全存储。
+  static Future<AppDependencies> bootstrap({
+    String? dataDir,
+    String? secretsFile,
+  }) async {
+    final database = AppDatabase(openAppDatabase(dataDir: dataDir));
+    final secretsPath =
+        secretsFile ?? Platform.environment['DIANDIAN_SECRETS_FILE'];
     final secrets = (secretsPath != null && secretsPath.trim().isNotEmpty)
         ? FileSecretStore(File(secretsPath))
         : FlutterSecureSecretStore();
