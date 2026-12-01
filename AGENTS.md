@@ -151,6 +151,9 @@ flutter test integration_test -d emulator-5554
 # 窄屏布局端到端（390×844：底部导航、标签折叠、更多面板）
 flutter test integration_test/mobile_layout_test.dart -d windows
 
+# 项目与知识生命周期端到端（状态筛选、删除项目留知识、知识编辑与删除）
+flutter test integration_test/lifecycle_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
