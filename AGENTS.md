@@ -210,7 +210,8 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 
 ## 8. 构建与 CI
 
-- CI 计划（`.github/workflows/ci.yml`）四类 job：analyze+test、Windows build、Android APK、macOS iOS build（`--no-codesign`）。
+- CI（`.github/workflows/ci.yml`）六类 job：`quality`（analyze+`flutter test`）、`windows`（Release 构建）、`e2e`（Windows 桌面端到端）、`e2e-android`（ubuntu-latest + API 34 模拟器，`reactivecircus/android-emulator-runner`，跑同一套 integration）、`android`（APK）、`ios`（`--no-codesign`）。
+- `e2e-android` 依赖 KVM：job 内放行 `/dev/kvm`、`-no-snapshot`、`disable-animations: true`，超时 90 分钟；不要改成 macOS/Windows runner（启动慢得多）。
 - Android：`ANDROID_HOME=D:\Programs\Android\SDK`，platform 37.2 / build-tools 37.0.0；本机 JDK 为 Android Studio JBR 21。
 - iOS：工程已生成（`ios/`），但本机 Windows 无法构建；以 macOS CI 为准，签名走 secrets，不提交证书。
 - 发布：tag `v*` 触发 `.github/workflows/release.yml`，产出 Android APK、Windows 便携 zip、Windows 安装包（Inno Setup）与 iOS 未签名 zip，并发布到 GitHub Release；本地构建产物在 `build/`。
