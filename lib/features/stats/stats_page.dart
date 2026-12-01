@@ -26,6 +26,15 @@ class _StatsPageState extends State<StatsPage> {
   @override
   void initState() {
     super.initState();
+  }
+
+  bool _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
     _load();
   }
 
