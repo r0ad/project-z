@@ -169,6 +169,9 @@ flutter test integration_test/ai_failure_empty_test.dart -d windows
 # AI 供应商配置端到端（设置页表单保存、Key 边界、配置后对话可用）
 flutter test integration_test/ai_settings_flow_test.dart -d windows
 
+# 检查更新端到端（清单注入、发现新版本、已是最新、404 提示）
+flutter test integration_test/update_check_flow_test.dart -d windows
+
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
 
