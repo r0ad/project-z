@@ -34,6 +34,9 @@ class _ProjectsView extends StatelessWidget {
         builder: (context, state) {
           if (state.projects.isEmpty) return const SizedBox.shrink();
           return FloatingActionButton.extended(
+            // Shell 用 IndexedStack 常驻多个页面，默认 heroTag 会重复并触发
+            // 「multiple heroes share the same tag」断言。
+            heroTag: 'projects-fab',
             onPressed: () => context.go('/projects/new'),
             backgroundColor: AppColors.seed,
             foregroundColor: Colors.black,

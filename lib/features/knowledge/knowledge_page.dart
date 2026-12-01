@@ -42,6 +42,7 @@ class _KnowledgeView extends StatelessWidget {
         builder: (context, state) {
           if (state.entries.isEmpty) return const SizedBox.shrink();
           return FloatingActionButton.extended(
+            heroTag: 'knowledge-fab',
             onPressed: () => context.push('/knowledge/new'),
             backgroundColor: AppColors.seed,
             foregroundColor: Colors.black,
