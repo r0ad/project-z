@@ -96,6 +96,18 @@ void main() {
     final found = await knowledge.list(query: 'SSE');
     expect(found.map((e) => e.id), contains(entry.id));
 
+    final chinese = await knowledge.list(query: '半包');
+    expect(chinese.map((e) => e.id), contains(entry.id));
+
+    final midSentence = await knowledge.list(query: '处理半');
+    expect(midSentence.map((e) => e.id), contains(entry.id));
+
+    final wildcard = await knowledge.list(query: '%');
+    expect(wildcard, isEmpty);
+
+    final missing = await knowledge.list(query: '不存在的关键词');
+    expect(missing, isEmpty);
+
     await knowledge.delete(entry.id);
     expect(await knowledge.getById(entry.id), isNull);
     expect(await knowledge.allTags(), hasLength(2));

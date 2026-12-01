@@ -62,6 +62,7 @@ Drift schema v1，14 张表：
 
 - `knowledge_fts(knowledge_id UNINDEXED, title, content)` 与 `project_logs_fts(log_id UNINDEXED, raw_text, progress_text, problem_text, plan_text)`。
 - 由 `onCreate` 中的触发器保持同步；改表结构时必须同步改触发器，并补 FTS 测试。
+- **`unicode61` 不切分中文**：整段汉字是一个 token，`MATCH '"关键词"'` 搜不到句子中间的词。知识列表的 `_ftsIds` 用 FTS ∪ `LIKE '%kw%'`（转义 `%`/`_`/`\`）兜底中文子串，不要改成只走 FTS；新增中文检索能力时照此处理。
 
 ### 4.3 迁移
 

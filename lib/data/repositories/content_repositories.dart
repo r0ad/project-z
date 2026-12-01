@@ -50,16 +50,39 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
   }
 
   Future<List<String>> _ftsIds(String query) async {
+    final ids = <String>{};
     final match = _toMatch(query);
-    if (match.isEmpty) return const [];
-    final rows = await _db
-        .customSelect(
-          'SELECT knowledge_id FROM knowledge_fts WHERE knowledge_fts MATCH ? '
-          'ORDER BY rank LIMIT 200',
-          variables: [Variable.withString(match)],
-        )
-        .get();
-    return rows.map((r) => r.read<String>('knowledge_id')).toList();
+    if (match.isNotEmpty) {
+      final rows = await _db
+          .customSelect(
+            'SELECT knowledge_id FROM knowledge_fts WHERE knowledge_fts MATCH ? '
+            'ORDER BY rank LIMIT 200',
+            variables: [Variable.withString(match)],
+          )
+          .get();
+      ids.addAll(rows.map((r) => r.read<String>('knowledge_id')));
+    }
+    // unicode61 不切分中文：一整句会变成一个 token，短语查询搜不到句子中间的词。
+    // 用 LIKE 兜底保证中文子串可搜；结果与 FTS 取并集，英文关键词两条路都能命中。
+    final keyword = query.trim();
+    if (keyword.isNotEmpty) {
+      final escaped = keyword
+          .replaceAll(r'\', r'\\')
+          .replaceAll('%', r'\%')
+          .replaceAll('_', r'\_');
+      final like = await _db
+          .customSelect(
+            r"SELECT id FROM knowledge_entries WHERE title LIKE ? ESCAPE '\' "
+            r"OR content LIKE ? ESCAPE '\' LIMIT 200",
+            variables: [
+              Variable.withString('%$escaped%'),
+              Variable.withString('%$escaped%'),
+            ],
+          )
+          .get();
+      ids.addAll(like.map((r) => r.read<String>('id')));
+    }
+    return ids.toList();
   }
 
   String _toMatch(String query) {
