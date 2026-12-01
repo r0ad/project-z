@@ -149,11 +149,7 @@ void main() {
     expect(
       () => updates.check(currentVersion: '2.1.0'),
       throwsA(
-        isA<UpdateException>().having(
-          (e) => e.message,
-          'message',
-          '更新地址不存在',
-        ),
+        isA<UpdateException>().having((e) => e.message, 'message', '更新地址不存在'),
       ),
     );
   });

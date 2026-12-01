@@ -126,7 +126,10 @@ void main() {
   late ChatCubit cubit;
   late DriftChatRepository chatsRepo;
 
-  Future<void> build(List<List<AiStreamEvent>> rounds, {bool supportsTools = true}) async {
+  Future<void> build(
+    List<List<AiStreamEvent>> rounds, {
+    bool supportsTools = true,
+  }) async {
     db = AppDatabase(NativeDatabase.memory());
     gateway = _Gateway(rounds);
     final secrets = _Secrets();
@@ -197,10 +200,7 @@ void main() {
         const AiTextDelta('我正在整理'),
         const AiFinished(finishReason: 'incomplete'),
       ],
-      [
-        const AiTextDelta('整理好了。'),
-        const AiFinished(finishReason: 'stop'),
-      ],
+      [const AiTextDelta('整理好了。'), const AiFinished(finishReason: 'stop')],
     ]);
 
     await cubit.send('整理一下');
@@ -210,10 +210,10 @@ void main() {
 
     expect(cubit.state.interrupted, isFalse);
     expect(cubit.state.error, isNull);
-    expect(
-      cubit.state.messages.map((m) => m.content).toList(),
-      ['整理一下', '整理好了。'],
-    );
+    expect(cubit.state.messages.map((m) => m.content).toList(), [
+      '整理一下',
+      '整理好了。',
+    ]);
     final stored = await chatsRepo.messages(cubit.state.conversationId!);
     expect(stored.map((m) => m.content).toList(), ['整理一下', '整理好了。']);
     expect(gateway.calls, 2);
@@ -222,9 +222,7 @@ void main() {
   test('DSML 回退执行只读工具，标记不进正文', () async {
     await build([
       [
-        AiTextDelta(
-          '我先看看项目。\n${_dsmlBlock('list_projects', {'limit': 5})}',
-        ),
+        AiTextDelta('我先看看项目。\n${_dsmlBlock('list_projects', {'limit': 5})}'),
       ],
       [const AiTextDelta('你有 0 个项目。')],
     ]);
@@ -275,9 +273,7 @@ void main() {
   test('未知 DSML 工具按条丢弃并给可读错误，不落原文', () async {
     await build([
       [
-        AiTextDelta(
-          _dsmlBlock('drop_table', {'name': 'projects'}),
-        ),
+        AiTextDelta(_dsmlBlock('drop_table', {'name': 'projects'})),
       ],
     ]);
 
@@ -291,12 +287,9 @@ void main() {
   });
 
   test('supportsTools=false 时不发送工具并提示', () async {
-    await build(
-      [
-        [const AiTextDelta('你好，我是点点。')],
-      ],
-      supportsTools: false,
-    );
+    await build([
+      [const AiTextDelta('你好，我是点点。')],
+    ], supportsTools: false);
 
     await cubit.send('你好');
 

@@ -117,10 +117,7 @@ void main() {
     final entry = (await knowledge.list()).single;
     await knowledge.delete(entry.id);
 
-    final result = await backup.importJson(
-      raw,
-      mode: BackupRestoreMode.merge,
-    );
+    final result = await backup.importJson(raw, mode: BackupRestoreMode.merge);
     expect(result.mode, BackupRestoreMode.merge);
     expect((await projects.getById(projectId))!.title, '本地改名项目');
     expect((await knowledge.list()).single.title, '备份知识');

@@ -16,7 +16,9 @@ AiConfig _config(String baseUrl) => AiConfig(
   updatedAt: 0,
 );
 
-Future<HttpServer> _serve(Future<void> Function(HttpResponse response) write) async {
+Future<HttpServer> _serve(
+  Future<void> Function(HttpResponse response) write,
+) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {
     await request.drain<void>();

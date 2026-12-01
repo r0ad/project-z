@@ -198,15 +198,17 @@ class _TagPickerPanelState extends State<TagPickerPanel> {
             children: [
               Text(
                 '筛选标签',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const Spacer(),
               if (widget.hiddenCount > 0)
                 Text(
                   '还有 ${widget.hiddenCount} 个未展开',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
             ],
           ),

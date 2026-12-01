@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 List<Tag> _tags(int count) => [
-  for (var i = 1; i <= count; i++)
-    Tag(id: 't$i', name: '标签$i', createdAt: 0),
+  for (var i = 1; i <= count; i++) Tag(id: 't$i', name: '标签$i', createdAt: 0),
 ];
 
 Widget _host({
@@ -42,7 +41,8 @@ void main() {
     expect(find.text('更多 +9'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+        (w) =>
+            w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
       ),
       findsOneWidget,
     );
@@ -53,18 +53,11 @@ void main() {
   });
 
   testWidgets('选中的标签固定可见且高亮', (tester) async {
-    await _pumpAt(
-      tester,
-      _host(tags: _tags(13), selectedTagId: 't12'),
-      390,
-    );
+    await _pumpAt(tester, _host(tags: _tags(13), selectedTagId: 't12'), 390);
 
     expect(find.text('标签12'), findsOneWidget);
     final chip = tester.widget<FilterChip>(
-      find.ancestor(
-        of: find.text('标签12'),
-        matching: find.byType(FilterChip),
-      ),
+      find.ancestor(of: find.text('标签12'), matching: find.byType(FilterChip)),
     );
     expect(chip.selected, isTrue);
     expect(find.text('更多 +9'), findsOneWidget);

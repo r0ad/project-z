@@ -40,11 +40,7 @@ MergedToolCalls mergeToolCalls({
   if (native.isEmpty) {
     for (final call in dsml) {
       add(
-        AiToolCall(
-          id: newId(),
-          name: call.name,
-          arguments: call.argumentsJson,
-        ),
+        AiToolCall(id: newId(), name: call.name, arguments: call.argumentsJson),
       );
     }
   }
@@ -65,9 +61,7 @@ String _canonical(String arguments) {
 Object? _sort(Object? value) {
   if (value is Map) {
     final keys = value.keys.map((e) => e.toString()).toList()..sort();
-    return <String, Object?>{
-      for (final key in keys) key: _sort(value[key]),
-    };
+    return <String, Object?>{for (final key in keys) key: _sort(value[key])};
   }
   if (value is List) return value.map(_sort).toList();
   return value;

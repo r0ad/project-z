@@ -242,8 +242,7 @@ class _BackupPageState extends State<BackupPage> {
             child: const Text('取消'),
           ),
           OutlinedButton(
-            onPressed: () =>
-                Navigator.pop(context, BackupRestoreMode.merge),
+            onPressed: () => Navigator.pop(context, BackupRestoreMode.merge),
             child: const Text('合并恢复'),
           ),
           FilledButton(

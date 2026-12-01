@@ -18,7 +18,9 @@ void main() {
   test('原生调用优先，DSML 被忽略', () {
     final merged = mergeToolCalls(
       native: [_native('create_knowledge', '{"title":"a"}')],
-      dsml: [_dsml('create_knowledge', {'title': 'b'})],
+      dsml: [
+        _dsml('create_knowledge', {'title': 'b'}),
+      ],
       knownNames: {'create_knowledge'},
       newId: newId,
     );
@@ -32,7 +34,9 @@ void main() {
   test('无原生调用时使用 DSML，并生成新 id', () {
     final merged = mergeToolCalls(
       native: const [],
-      dsml: [_dsml('create_knowledge', {'title': '账号定位'})],
+      dsml: [
+        _dsml('create_knowledge', {'title': '账号定位'}),
+      ],
       knownNames: {'create_knowledge'},
       newId: newId,
     );

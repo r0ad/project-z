@@ -65,10 +65,10 @@ void main() {
   final beta = Tag(id: 't-b', name: '标签B', createdAt: 0);
 
   test('选中标签后加载不得把筛选清空', () async {
-    final repo = _FakeKnowledge([
-      _entry('A', alpha),
-      _entry('B', beta),
-    ], [alpha, beta]);
+    final repo = _FakeKnowledge(
+      [_entry('A', alpha), _entry('B', beta)],
+      [alpha, beta],
+    );
     final cubit = KnowledgeCubit(repo);
     await cubit.load();
 

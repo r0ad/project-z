@@ -41,12 +41,24 @@ const _blockKinds = r'(calls|tool_calls|toolcalls|tool)';
 const _caseInsensitive = true;
 
 final _blockStartRe = RegExp(
-  r'<\s*' + _bars + r'{1,2}\s*DSML\s*' + _bars + r'{1,2}\s*' + _blockKinds + r'\s*>',
+  r'<\s*' +
+      _bars +
+      r'{1,2}\s*DSML\s*' +
+      _bars +
+      r'{1,2}\s*' +
+      _blockKinds +
+      r'\s*>',
   caseSensitive: !_caseInsensitive,
 );
 
 final _blockCloseRe = RegExp(
-  r'<\s*/\s*' + _bars + r'{1,2}\s*DSML\s*' + _bars + r'{1,2}\s*' + _blockKinds + r'\s*>',
+  r'<\s*/\s*' +
+      _bars +
+      r'{1,2}\s*DSML\s*' +
+      _bars +
+      r'{1,2}\s*' +
+      _blockKinds +
+      r'\s*>',
   caseSensitive: !_caseInsensitive,
 );
 
@@ -76,9 +88,7 @@ final _parameterRe = RegExp(
   caseSensitive: !_caseInsensitive,
 );
 
-final _attrRe = RegExp(
-  r'''([A-Za-z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')''',
-);
+final _attrRe = RegExp(r'''([A-Za-z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')''');
 
 const _partialMarkerRe =
     r'^<\s*/?\s*[|｜]{0,2}\s*D?(?:S(?:M(?:L)?)?)?\s*[|｜]{0,2}\s*'
@@ -100,11 +110,7 @@ DsmlParseResult parseDsml(String input) {
     if (close == null) {
       ranges.add((start: startAt, end: input.length));
       errors.add('DSML 调用块未闭合，已忽略其后的标记');
-      _parseBlock(
-        input.substring(contentStart),
-        calls: calls,
-        errors: errors,
-      );
+      _parseBlock(input.substring(contentStart), calls: calls, errors: errors);
       cursor = input.length;
       break;
     }
@@ -125,16 +131,9 @@ DsmlParseResult parseDsml(String input) {
     last = range.end;
   }
   visible.write(input.substring(last));
-  final text = visible
-      .toString()
-      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-      .trim();
+  final text = visible.toString().replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
 
-  return DsmlParseResult(
-    calls: calls,
-    errors: errors,
-    visibleText: text,
-  );
+  return DsmlParseResult(calls: calls, errors: errors, visibleText: text);
 }
 
 void _parseBlock(
@@ -167,10 +166,7 @@ void _parseBlock(
         errors.add('DSML 参数缺少 name，已忽略该参数');
         continue;
       }
-      arguments[key] = _typedValue(
-        param.group(2) ?? '',
-        paramAttrs['string'],
-      );
+      arguments[key] = _typedValue(param.group(2) ?? '', paramAttrs['string']);
     }
     calls.add(DsmlCall(name: name, arguments: arguments));
   }

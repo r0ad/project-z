@@ -349,8 +349,7 @@ class AppDatabase extends _$AppDatabase {
 /// `DIANDIAN_DATA_DIR` 或系统 Application Support。
 LazyDatabase openAppDatabase({String? dataDir}) {
   return LazyDatabase(() async {
-    final override =
-        dataDir ?? Platform.environment['DIANDIAN_DATA_DIR'];
+    final override = dataDir ?? Platform.environment['DIANDIAN_DATA_DIR'];
     final Directory dir;
     if (override != null && override.isNotEmpty) {
       dir = Directory(override)..createSync(recursive: true);
