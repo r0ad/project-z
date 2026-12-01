@@ -125,6 +125,7 @@ Drift schema v1，14 张表：
 - 会话按 `scope_type`/`scope_id` 区分全局与项目，持久化在 `chat_conversations` / `chat_messages`。
 - `ChatCubit` 维护 `conversations`，提供 `loadConversations` / `openConversation` / `newConversation` / `deleteConversation`；`copyWith(resetConversation: true)` 是唯一能清空 `conversationId` 的方式。
 - 聊天页历史入口是底部弹层（切换、新建、删除），列表使用 `reverse: true`，默认贴底；只有用户接近底部时才自动跟随新消息。
+- 最后一轮回答因连接中断未完成时，`ChatState.interrupted` 为真，对话页显示「重新生成」：`ChatCubit.retryInterrupted()` 删除该轮半截助手消息（`ChatRepository.deleteMessage`）并重发同一条用户消息，用户消息不重复；发送、切换会话、重新生成开始时清零。
 - 新建对话（顶部按钮或弹层里）后要把焦点交还输入框（`FocusNode` + 弹层关闭后下一帧 `requestFocus`）；切换旧会话不改变焦点状态，避免移动端键盘突然弹起。
 
 ### 6.7 备份与更新
@@ -182,7 +183,7 @@ flutter test integration_test/ai_settings_flow_test.dart -d windows
 # 检查更新端到端（清单注入、发现新版本、已是最新、404 提示）
 flutter test integration_test/update_check_flow_test.dart -d windows
 
-# 流式中断端到端（半截回答保留、提示可能不完整、落库内容一致）
+# 流式中断端到端（半截回答保留、提示可能不完整、重新生成替换半截回答）
 flutter test integration_test/chat_stream_interrupt_test.dart -d windows
 
 # 执行日志编辑端到端（灌值、改三栏、改关联里程碑）
