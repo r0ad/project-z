@@ -29,8 +29,8 @@ class _ProjectDetailView extends StatelessWidget {
   const _ProjectDetailView();
 
   Future<void> _addMilestone(BuildContext context) async {
-    final title = TextEditingController();
-    final description = TextEditingController();
+    var title = '';
+    var description = '';
     final result = await showDialog<(String, String)>(
       context: context,
       builder: (context) => AlertDialog(
@@ -39,15 +39,15 @@ class _ProjectDetailView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller: title,
               autofocus: true,
+              onChanged: (value) => title = value,
               decoration: const InputDecoration(labelText: '里程碑名称'),
             ),
             const SizedBox(height: 12),
             TextField(
-              controller: description,
               minLines: 2,
               maxLines: 4,
+              onChanged: (value) => description = value,
               decoration: const InputDecoration(labelText: '完成标准（可选）'),
             ),
           ],
@@ -58,17 +58,13 @@ class _ProjectDetailView extends StatelessWidget {
             child: const Text('取消'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, (
-              title.text.trim(),
-              description.text.trim(),
-            )),
+            onPressed: () =>
+                Navigator.pop(context, (title.trim(), description.trim())),
             child: const Text('添加'),
           ),
         ],
       ),
     );
-    title.dispose();
-    description.dispose();
     if (result != null && result.$1.isNotEmpty && context.mounted) {
       await context.read<ProjectDetailCubit>().addMilestone(
         title: result.$1,
