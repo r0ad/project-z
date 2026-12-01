@@ -363,6 +363,32 @@ class KnowledgeEntry extends Equatable {
 
   bool get isManual => sourceType == KnowledgeSource.manual;
 
+  KnowledgeEntry copyWith({
+    String? title,
+    String? content,
+    KnowledgeSource? sourceType,
+    String? sourceId,
+    int? viewCount,
+    int? lastViewedAt,
+    int? updatedAt,
+    List<Tag>? tags,
+    List<String>? projectIds,
+    bool? isFavorite,
+  }) => KnowledgeEntry(
+    id: id,
+    title: title ?? this.title,
+    content: content ?? this.content,
+    sourceType: sourceType ?? this.sourceType,
+    sourceId: sourceId ?? this.sourceId,
+    viewCount: viewCount ?? this.viewCount,
+    lastViewedAt: lastViewedAt ?? this.lastViewedAt,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    tags: tags ?? this.tags,
+    projectIds: projectIds ?? this.projectIds,
+    isFavorite: isFavorite ?? this.isFavorite,
+  );
+
   @override
   List<Object?> get props => [
     id,

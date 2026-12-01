@@ -123,7 +123,7 @@ class KnowledgeEditorCubit extends Cubit<KnowledgeEditorState> {
         return created;
       }
       final updated = await _deps.knowledge.updateEntry(
-        state.entry!,
+        state.entry!.copyWith(title: title, content: content),
         tagNames: state.selectedTags,
         projectIds: state.selectedProjectIds,
       );

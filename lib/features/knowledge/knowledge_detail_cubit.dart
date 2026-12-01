@@ -38,10 +38,23 @@ class KnowledgeDetailState extends Equatable {
 
 class KnowledgeDetailCubit extends Cubit<KnowledgeDetailState> {
   KnowledgeDetailCubit(this._deps, this.id)
-    : super(const KnowledgeDetailState());
+    : super(const KnowledgeDetailState()) {
+    // 编辑页保存后只 bump 事件、不重建本页，订阅一次才能拿到最新内容。
+    AppEvents.dataChanged.addListener(_onDataChanged);
+  }
 
   final AppDependencies _deps;
   final String id;
+
+  void _onDataChanged() {
+    if (!isClosed) load();
+  }
+
+  @override
+  Future<void> close() {
+    AppEvents.dataChanged.removeListener(_onDataChanged);
+    return super.close();
+  }
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, error: null));

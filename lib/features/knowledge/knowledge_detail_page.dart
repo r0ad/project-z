@@ -81,7 +81,13 @@ class _KnowledgeDetailView extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: '编辑',
-                  onPressed: () => context.push('/knowledge/${entry.id}/edit'),
+                  onPressed: () async {
+                    await context.push('/knowledge/${entry.id}/edit');
+                    if (!context.mounted) return;
+                    // 编辑器保存后会 go 回同一路由，页面元素被复用不会重建
+                    // BlocProvider，这里主动重载一次，避免详情停留在旧内容。
+                    context.read<KnowledgeDetailCubit>().load();
+                  },
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 PopupMenuButton<String>(
