@@ -63,6 +63,8 @@ void main() {
     await createProject(tester, '状态验证项目');
 
     // 详情页右上角菜单：标记为已完成。
+    // 等详情真正渲染完再点菜单，避免整包跑时的一次性时序抖动。
+    await harness.pumpUntil(tester, find.textContaining('执行记录'));
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('标记为已完成'));
