@@ -124,6 +124,13 @@ void main() {
         final response = request.response;
         response.headers.contentType = ContentType.json;
         final path = request.uri.path;
+        if (request.headers.value(HttpHeaders.authorizationHeader) !=
+            'Bearer token-1') {
+          response.statusCode = HttpStatus.unauthorized;
+          response.write('{}');
+          await response.close();
+          return;
+        }
         if (path.endsWith('/branches/main')) {
           response.statusCode = HttpStatus.ok;
           response.write('{}');
@@ -171,6 +178,23 @@ void main() {
       await service.upload('{"a":2}');
       expect(lastBody?['sha'], 'sha-1');
       expect(content, '{"a":2}');
+    });
+
+    test('Token 无效时上传给出可读错误', () async {
+      await service.saveConfig(
+        repo: 'owner/repo',
+        branch: 'main',
+        path: 'diandian/backup.json',
+        token: 'bad-token',
+      );
+      await expectLater(
+        service.upload('{"a":1}'),
+        throwsA(
+          predicate<Object>(
+            (e) => e.toString().contains('GitCode Token 无效或已过期'),
+          ),
+        ),
+      );
     });
 
     test('下载会解码 base64 内容，test 检查分支', () async {

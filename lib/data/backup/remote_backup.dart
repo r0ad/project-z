@@ -166,13 +166,14 @@ class GitCodeService {
     required SettingsRepository settings,
     required SecretStore secrets,
     Dio? dio,
+    String apiBaseUrl = defaultApiBase,
   }) : _settings = settings,
        _secrets = secrets,
        _dio =
            dio ??
            Dio(
              BaseOptions(
-               baseUrl: 'https://gitcode.com/api/v5',
+               baseUrl: apiBaseUrl,
                connectTimeout: const Duration(seconds: 20),
                receiveTimeout: const Duration(seconds: 60),
                sendTimeout: const Duration(seconds: 60),
@@ -189,6 +190,9 @@ class GitCodeService {
   static const pathKey = 'gitcode_path';
   static const tokenKey = 'gitcode_token';
   static const defaultPath = 'diandian/backup.json';
+
+  /// 默认 GitCode OpenAPI 地址；自托管或端到端测试可注入别的地址。
+  static const defaultApiBase = 'https://gitcode.com/api/v5';
 
   Future<String?> get repo => _settings.get(repoKey);
   Future<String?> get branch => _settings.get(branchKey);
@@ -232,18 +236,20 @@ class GitCodeService {
       if (sha != null) 'sha': sha,
     };
     try {
-      if (sha == null) {
-        await _dio.post<void>(
-          '/repos/${config.repo}/contents/${config.encodedPath}',
-          data: body,
-          options: Options(headers: config.headers),
-        );
-      } else {
-        await _dio.put<void>(
-          '/repos/${config.repo}/contents/${config.encodedPath}',
-          data: body,
-          options: Options(headers: config.headers),
-        );
+      final response = sha == null
+          ? await _dio.post<Map<String, dynamic>>(
+              '/repos/${config.repo}/contents/${config.encodedPath}',
+              data: body,
+              options: Options(headers: config.headers),
+            )
+          : await _dio.put<Map<String, dynamic>>(
+              '/repos/${config.repo}/contents/${config.encodedPath}',
+              data: body,
+              options: Options(headers: config.headers),
+            );
+      final status = response.statusCode;
+      if (status != null && status >= 400) {
+        throw BackupRemoteException(_statusMessage(status));
       }
     } on DioException catch (e) {
       throw BackupRemoteException(_message(e));
@@ -294,6 +300,11 @@ class GitCodeService {
         queryParameters: {'ref': config.branch},
         options: Options(headers: config.headers),
       );
+      final status = response.statusCode;
+      if (status == 404) return null;
+      if (status != null && status >= 400) {
+        throw BackupRemoteException(_statusMessage(status));
+      }
       return response.data?['sha']?.toString();
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
@@ -320,14 +331,18 @@ class GitCodeService {
 
   String _message(DioException e) {
     final status = e.response?.statusCode;
+    if (status != null && status >= 400) return _statusMessage(status);
+    return e.type == DioExceptionType.connectionTimeout
+        ? '连接 GitCode 超时'
+        : 'GitCode 请求失败：${e.message ?? '未知错误'}';
+  }
+
+  String _statusMessage(int status) {
     return switch (status) {
       401 => 'GitCode Token 无效或已过期',
       403 => 'GitCode 没有仓库写权限',
       404 => 'GitCode 仓库、分支或文件不存在',
-      _ =>
-        e.type == DioExceptionType.connectionTimeout
-            ? '连接 GitCode 超时'
-            : 'GitCode 请求失败：${e.message ?? status ?? '未知错误'}',
+      _ => 'GitCode 请求失败：HTTP $status',
     };
   }
 }

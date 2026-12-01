@@ -57,11 +57,13 @@ class AppDependencies {
   final GitCodeService gitcode;
   final UpdateService updates;
 
-  /// [dataDir] / [secretsFile] 仅用于集成测试等自动化场景；生产入口不传，
-  /// 仍走 `DIANDIAN_DATA_DIR` / `DIANDIAN_SECRETS_FILE` / 系统安全存储。
+  /// [dataDir] / [secretsFile] / [gitcodeApiBase] 仅用于集成测试等自动化场景；
+  /// 生产入口不传，仍走 `DIANDIAN_DATA_DIR` / `DIANDIAN_SECRETS_FILE` / 系统安全存储
+  /// 与官方 GitCode 地址。
   static Future<AppDependencies> bootstrap({
     String? dataDir,
     String? secretsFile,
+    String gitcodeApiBase = GitCodeService.defaultApiBase,
   }) async {
     final database = AppDatabase(openAppDatabase(dataDir: dataDir));
     final secretsPath =
@@ -103,7 +105,11 @@ class AppDependencies {
       ),
       backup: BackupService(database, appVersion: packageInfo.version),
       webdav: WebDavService(settings: settings, secrets: secrets),
-      gitcode: GitCodeService(settings: settings, secrets: secrets),
+      gitcode: GitCodeService(
+        settings: settings,
+        secrets: secrets,
+        apiBaseUrl: gitcodeApiBase,
+      ),
       updates: UpdateService(settings: settings),
     );
   }
