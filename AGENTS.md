@@ -165,7 +165,7 @@ flutter test integration_test/ai_writeback_flow_test.dart -d windows
 # AI 规划端到端（新建项目 AI 拆解里程碑并保存、统计页生成周复盘并落库）
 flutter test integration_test/ai_planning_review_test.dart -d windows
 
-# AI 失败与空结果端到端（未配置 AI 的提示、搜索无结果空态）
+# AI 失败与空结果端到端（未配置 AI、服务端 5xx 的提示，搜索无结果空态）
 flutter test integration_test/ai_failure_empty_test.dart -d windows
 
 # AI 供应商配置端到端（设置页表单保存、Key 边界、配置后对话可用）
