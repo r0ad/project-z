@@ -226,6 +226,8 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 - CI（`.github/workflows/ci.yml`）六类 job：`quality`（analyze+`flutter test`）、`windows`（Release 构建）、`e2e`（Windows 桌面端到端）、`e2e-android`（ubuntu-latest + API 34 模拟器，`reactivecircus/android-emulator-runner`，跑同一套 integration）、`android`（APK）、`ios`（`--no-codesign`）。
 - `e2e-android` 依赖 KVM：job 内放行 `/dev/kvm`、`-no-snapshot`、`disable-animations: true`，超时 90 分钟；不要改成 macOS/Windows runner（启动慢得多）。
 - Android：`ANDROID_HOME=D:\Programs\Android\SDK`，platform 37.2 / build-tools 37.0.0；本机 JDK 为 Android Studio JBR 21。
+- **Android 发布签名必须固定**：`android/app/build.gradle.kts` 在存在 `android/key.properties` 时使用 `diandian-release.jks`（alias `diandian`）签名，否则回落 debug。CI 的 `release.yml` 从 secrets 还原 keystore：`ANDROID_KEYSTORE_BASE64` / `ANDROID_STORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`，缺失直接失败。**不要用 debug 签名发布**——每次 runner 重新生成的调试密钥都不同，覆盖安装会报「签名不一致」，用户只能卸载并丢本地数据。keystore 与密码不进仓库，离线备份；换密钥等于强制用户再卸载一次。
+- Windows 安装包当前未做代码签名（无证书），SmartScreen 提示「未知发布者」属预期；有证书后可在 CI 里用 `signtool` 签 `diandian.exe` 与安装包。
 - iOS：工程已生成（`ios/`），但本机 Windows 无法构建；以 macOS CI 为准，签名走 secrets，不提交证书。
 - 发布：tag `v*` 触发 `.github/workflows/release.yml`，产出 Android APK、Windows 便携 zip、Windows 安装包（Inno Setup）与 iOS 未签名 zip，并发布到 GitHub Release；本地构建产物在 `build/`。
 - Windows 安装包脚本 `installer/diandian.iss`，默认按用户安装、向导可改路径；`installer/ChineseSimplified.isl` 必须随仓库提交，CI 不应依赖系统语言文件。
