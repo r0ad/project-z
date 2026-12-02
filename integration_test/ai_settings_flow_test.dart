@@ -55,7 +55,7 @@ void main() {
     expect(config.supportsTools, isTrue);
     expect(await harness.deps.secrets.read(config.storageKey), 'e2e-key');
 
-    await _askCompanion(tester, '你好');
+    await _askCompanion(tester, harness, '你好');
     await harness.pumpUntil(tester, find.text('配置成功，我在。'));
     // 等流式回复与收尾状态全部落地，避免用例结束时 Cubit 仍在 emit。
     await tester.pump(const Duration(milliseconds: 400));
@@ -98,14 +98,24 @@ Future<void> _openAiSettings(WidgetTester tester) async {
   expect(find.text('AI 供应商'), findsOneWidget);
 }
 
-Future<void> _askCompanion(WidgetTester tester, String text) async {
+Future<void> _askCompanion(
+  WidgetTester tester,
+  E2eHarness harness,
+  String text,
+) async {
+  await harness.hideKeyboard(tester);
   await tester.tap(find.text('今日'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('问问点点'));
+  final ask = find.text('问问点点');
+  await tester.ensureVisible(ask);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('问问点点'));
-  await tester.pumpAndSettle();
-  expect(find.text('AI 副驾'), findsOneWidget);
+  await tester.tap(ask);
+  // 移动端首次点击可能被键盘/过渡动画吃掉，重试一次再断言。
+  await tester.pump(const Duration(seconds: 1));
+  if (find.text('AI 副驾').evaluate().isEmpty) {
+    await tester.tap(ask);
+  }
+  await harness.pumpUntil(tester, find.text('AI 副驾'));
   await tester.enterText(find.byType(TextField).first, text);
   await tester.tap(find.byIcon(Icons.arrow_upward));
   await tester.pump();

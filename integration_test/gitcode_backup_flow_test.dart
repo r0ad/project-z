@@ -168,10 +168,14 @@ void main() {
     await _openBackupPage(tester, harness);
 
     await _fillGitCode(tester, token: 'bad-token');
+    await harness.hideKeyboard(tester);
     await tester.tap(find.widgetWithText(FilledButton, '保存配置').last);
     await harness.pumpUntil(tester, find.text('GitCode 配置已保存'));
 
-    await tester.tap(find.widgetWithText(OutlinedButton, '上传备份').last);
+    final upload = find.widgetWithText(OutlinedButton, '上传备份').last;
+    await tester.ensureVisible(upload);
+    await tester.pumpAndSettle();
+    await tester.tap(upload);
     await harness.pumpUntil(
       tester,
       find.textContaining('GitCode Token 无效或已过期'),

@@ -72,7 +72,7 @@ void main() {
 
     // 保存成功应以「编辑器关闭 + 数据真的落库」为准，不能只命中输入框里的文字。
     await harness.pumpUntilGone(tester, saveButton);
-    expect(find.text('端到端知识'), findsWidgets);
+    await harness.pumpUntil(tester, find.text('端到端知识'));
     final titles = (await harness.deps.knowledge.list()).map((e) => e.title);
     expect(titles, contains('端到端知识'));
   }, timeout: const Timeout(Duration(minutes: 6)));

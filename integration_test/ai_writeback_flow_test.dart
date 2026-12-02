@@ -99,7 +99,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, title);
     await harness.hideKeyboard(tester);
-    await tester.tap(find.widgetWithText(FilledButton, '添加'));
+    final confirm = find.widgetWithText(FilledButton, '添加');
+    await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
     await harness.pumpUntil(tester, find.text(title));
   }
 
