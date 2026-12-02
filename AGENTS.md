@@ -220,6 +220,7 @@ flutter build ios --no-codesign   # 只能在 macOS 上跑
 - 涉及数据库或 UI 的改动，至少跑 `flutter analyze` + `flutter test`；关键路径还要启动 Windows 版走一遍。
 - 沙箱环境如果无法写 AppData：`DIANDIAN_DATA_DIR` 覆盖数据库目录；`DIANDIAN_SECRETS_FILE` 覆盖 Key 存储（见 §6.3）。
 - 端到端测试通过 `AppDependencies.bootstrap(dataDir:, secretsFile:)` 注入临时目录，不读写用户真实数据；这两个参数**只给自动化用**，生产入口不传，测试结束由用例清理目录。
+- **移动端端到端先收键盘再点按钮**：Android 模拟器（尤其 CI 的软件渲染、无硬键盘环境）里 `enterText` 后软键盘会把按钮顶出视口，`tap` 按坐标点空，表现为“保存没生效/对话框没提交”。输入后一律 `await harness.hideKeyboard(tester)`，再 `ensureVisible` + 点击；断言等真实结果（`pumpUntil` / `pumpUntilGone`），不要用固定 `pump` 或立即 `expect`。桌面端没有这个约束，但同一套用例要在两端都跑，所以按移动端写。
 
 ## 8. 构建与 CI
 
