@@ -25,9 +25,7 @@ class E2eHarness {
     if (Platform.isAndroid || Platform.isIOS) {
       return Directory(p.join(Directory.systemTemp.path, name));
     }
-    return Directory(
-      p.join(Directory.current.path, 'build', 'e2e', name),
-    );
+    return Directory(p.join(Directory.current.path, 'build', 'e2e', name));
   }
 
   static Future<E2eHarness> create({String? gitcodeApiBase}) async {
@@ -35,8 +33,7 @@ class E2eHarness {
     final deps = await AppDependencies.bootstrap(
       dataDir: dir.path,
       secretsFile: p.join(dir.path, 'secrets.json'),
-      gitcodeApiBase:
-          gitcodeApiBase ?? GitCodeService.defaultApiBase,
+      gitcodeApiBase: gitcodeApiBase ?? GitCodeService.defaultApiBase,
     );
     final harness = E2eHarness._(deps, dir);
     addTearDown(harness.dispose);
@@ -93,6 +90,28 @@ class E2eHarness {
       if (finder.evaluate().isNotEmpty) return;
     }
     fail(reason ?? '等待超时，未出现：$finder');
+  }
+
+  /// 轮询等待某个结果消失（例如对话框、编辑器关闭）。
+  Future<void> pumpUntilGone(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 25),
+    String? reason,
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (finder.evaluate().isEmpty) return;
+    }
+    fail(reason ?? '等待超时，仍然存在：$finder');
+  }
+
+  /// 收起软键盘：移动端输入后按钮常被 IME 顶出视口，直接 tap 会打空。
+  Future<void> hideKeyboard(WidgetTester tester) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   Future<void> dispose() async {

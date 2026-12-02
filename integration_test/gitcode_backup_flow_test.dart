@@ -56,10 +56,7 @@ class _FakeGitCode {
         response.write('{"message":"not found"}');
       } else {
         response.write(
-          jsonEncode({
-            'content': base64Encode(utf8.encode(body)),
-            'sha': sha,
-          }),
+          jsonEncode({'content': base64Encode(utf8.encode(body)), 'sha': sha}),
         );
       }
     } else if (route == contentsRoute &&
@@ -67,7 +64,11 @@ class _FakeGitCode {
       final payload = jsonDecode(await utf8.decoder.bind(request).join());
       content = utf8.decode(base64Decode(payload['content'] as String));
       sha = 'sha-${++writes}';
-      response.write(jsonEncode({'content': {'sha': sha}}));
+      response.write(
+        jsonEncode({
+          'content': {'sha': sha},
+        }),
+      );
     } else {
       response.statusCode = HttpStatus.notFound;
       response.write('{"message":"not found"}');
@@ -78,10 +79,7 @@ class _FakeGitCode {
   Future<void> close() => _server.close(force: true);
 }
 
-Future<void> _openBackupPage(
-  WidgetTester tester,
-  E2eHarness harness,
-) async {
+Future<void> _openBackupPage(WidgetTester tester, E2eHarness harness) async {
   await harness.pumpApp(tester, showWelcome: false);
   await tester.tap(find.text('我的'));
   await tester.pumpAndSettle();
@@ -91,11 +89,11 @@ Future<void> _openBackupPage(
   await harness.pumpUntil(tester, find.text('仓库'));
 }
 
-Future<void> _fillGitCode(
-  WidgetTester tester, {
-  required String token,
-}) async {
-  await tester.enterText(find.widgetWithText(TextField, '仓库'), _FakeGitCode.repo);
+Future<void> _fillGitCode(WidgetTester tester, {required String token}) async {
+  await tester.enterText(
+    find.widgetWithText(TextField, '仓库'),
+    _FakeGitCode.repo,
+  );
   await tester.enterText(
     find.widgetWithText(TextField, '文件路径'),
     _FakeGitCode.path,
@@ -121,13 +119,17 @@ void main() {
     await _openBackupPage(tester, harness);
 
     await _fillGitCode(tester, token: _FakeGitCode.token);
+    await harness.hideKeyboard(tester);
     await tester.tap(find.widgetWithText(FilledButton, '保存配置').last);
     await harness.pumpUntil(tester, find.text('GitCode 配置已保存'));
 
     await tester.tap(find.widgetWithText(OutlinedButton, '测试连接').last);
     await harness.pumpUntil(tester, find.text('GitCode 连接成功'));
 
-    await tester.tap(find.widgetWithText(OutlinedButton, '上传备份').last);
+    final upload = find.widgetWithText(OutlinedButton, '上传备份').last;
+    await tester.ensureVisible(upload);
+    await tester.pumpAndSettle();
+    await tester.tap(upload);
     await harness.pumpUntil(tester, find.text('已上传到 GitCode'));
     expect(server.content, contains('GitCode 备份项目'));
     expect(server.writes, 1);
@@ -138,10 +140,7 @@ void main() {
     );
     AppEvents.bump();
     await tester.pumpAndSettle();
-    expect(
-      await tester.runAsync(() => harness.deps.projects.list()),
-      isEmpty,
-    );
+    expect(await tester.runAsync(() => harness.deps.projects.list()), isEmpty);
 
     await tester.tap(find.widgetWithText(OutlinedButton, '下载并恢复').last);
     await harness.pumpUntil(tester, find.text('从 GitCode 恢复？'));
@@ -164,9 +163,7 @@ void main() {
     addTearDown(server.close);
     final harness = await E2eHarness.create(gitcodeApiBase: server.apiBase);
     await tester.runAsync(
-      () => harness.deps.projects.create(
-        const ProjectDraft(title: '不会上传的项目'),
-      ),
+      () => harness.deps.projects.create(const ProjectDraft(title: '不会上传的项目')),
     );
     await _openBackupPage(tester, harness);
 

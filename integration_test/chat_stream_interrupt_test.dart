@@ -190,9 +190,9 @@ void main() {
       find.textContaining('我正在整理这份记录'),
       reason: '等待半截回答出现在气泡里',
     );
-    expect(
+    await harness.pumpUntil(
+      tester,
       find.textContaining('连接中断，回答可能不完整'),
-      findsOneWidget,
       reason: '用户必须知道回答被截断',
     );
 
@@ -229,6 +229,7 @@ void main() {
     );
 
     final retry = find.widgetWithText(TextButton, '重新生成');
+    await harness.pumpUntil(tester, retry, reason: '等待重新生成按钮出现');
     await tester.ensureVisible(retry);
     await tester.pumpAndSettle();
     await tester.tap(retry);

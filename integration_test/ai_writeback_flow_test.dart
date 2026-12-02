@@ -31,9 +31,7 @@ void main() {
       final body = await utf8.decoder.bind(request).join();
       requestCount++;
       final isStructure = body.contains('记录整理助手');
-      final content = isStructure
-          ? jsonEncode(structured)
-          : analysisMarkdown;
+      final content = isStructure ? jsonEncode(structured) : analysisMarkdown;
       request.response
         ..statusCode = 200
         ..headers.contentType = ContentType.json
@@ -89,23 +87,27 @@ void main() {
     expect(find.text(title), findsWidgets);
   }
 
-  Future<void> addMilestone(WidgetTester tester, String title) async {
+  Future<void> addMilestone(
+    WidgetTester tester,
+    E2eHarness harness,
+    String title,
+  ) async {
     final add = find.widgetWithText(TextButton, '添加');
     await tester.ensureVisible(add);
     await tester.pumpAndSettle();
     await tester.tap(add);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, title);
+    await harness.hideKeyboard(tester);
     await tester.tap(find.widgetWithText(FilledButton, '添加'));
-    await tester.pumpAndSettle();
-    expect(find.text(title), findsOneWidget);
+    await harness.pumpUntil(tester, find.text(title));
   }
 
   testWidgets('AI 整理成三栏并随日志保存', (tester) async {
     final before = requestCount;
     final harness = await start(tester);
     await createProject(tester, 'AI 日志项目');
-    await addMilestone(tester, '搭建骨架');
+    await addMilestone(tester, harness, '搭建骨架');
 
     final logButton = find.widgetWithText(FilledButton, '记录今天');
     await tester.ensureVisible(logButton);
@@ -118,6 +120,7 @@ void main() {
       find.byType(TextField).first,
       '今天把登录页骨架搭好了，但是接口还没通，明天接通。',
     );
+    await harness.hideKeyboard(tester);
     final structureButton = find.text('AI 整理成三栏');
     await tester.ensureVisible(structureButton);
     await tester.pumpAndSettle();
@@ -128,6 +131,7 @@ void main() {
     expect(find.text('明天接通接口'), findsOneWidget);
     expect(find.text('搭建骨架'), findsWidgets);
 
+    await harness.hideKeyboard(tester);
     final save = find.widgetWithText(FilledButton, '保存记录');
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();

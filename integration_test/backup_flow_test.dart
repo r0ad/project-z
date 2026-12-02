@@ -30,8 +30,7 @@ class _FakeWebDav {
   String get baseUrl => 'http://127.0.0.1:${_server.port}/dav/';
 
   Future<void> _handle(HttpRequest request) async {
-    final expected =
-        'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+    final expected = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
     if (request.headers.value(HttpHeaders.authorizationHeader) != expected) {
       request.response.statusCode = HttpStatus.unauthorized;
       await request.response.close();
@@ -98,10 +97,7 @@ void main() {
     );
     AppEvents.bump();
     await tester.pumpAndSettle();
-    expect(
-      await tester.runAsync(() => harness.deps.projects.list()),
-      isEmpty,
-    );
+    expect(await tester.runAsync(() => harness.deps.projects.list()), isEmpty);
 
     await tester.tap(find.widgetWithText(OutlinedButton, '下载并恢复').first);
     await harness.pumpUntil(tester, find.text('从 WebDAV 恢复？'));
@@ -142,10 +138,7 @@ void main() {
     await harness.pumpUntil(tester, find.text('WebDAV 配置已保存'));
 
     await tester.tap(find.widgetWithText(OutlinedButton, '上传备份').first);
-    await harness.pumpUntil(
-      tester,
-      find.text('WebDAV 认证失败，请检查用户名和密码'),
-    );
+    await harness.pumpUntil(tester, find.text('WebDAV 认证失败，请检查用户名和密码'));
     expect(server.uploaded, isNull);
     final projects = await tester.runAsync(() => harness.deps.projects.list());
     expect(projects!.map((p) => p.title), contains('不能被覆盖'));
@@ -200,7 +193,9 @@ void main() {
         ),
       ),
     );
-    final knowledge = await tester.runAsync(() => harness.deps.knowledge.list());
+    final knowledge = await tester.runAsync(
+      () => harness.deps.knowledge.list(),
+    );
     await tester.runAsync(
       () => harness.deps.knowledge.delete(knowledge!.single.id),
     );

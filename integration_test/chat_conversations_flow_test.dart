@@ -28,7 +28,8 @@ class EchoGateway {
     var echo = '';
     try {
       final json = jsonDecode(body) as Map<String, dynamic>;
-      final messages = (json['messages'] as List<dynamic>).cast<Map<String, dynamic>>();
+      final messages = (json['messages'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
       for (final message in messages.reversed) {
         if (message['role'] == 'user') {
           echo = (message['content'] as String?) ?? '';
@@ -40,8 +41,11 @@ class EchoGateway {
     }
     final response = request.response
       ..statusCode = HttpStatus.ok
-      ..headers.contentType =
-          ContentType('text', 'event-stream', charset: 'utf-8');
+      ..headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
     response.write(
       'data: ${jsonEncode({
         'id': 'e2e',

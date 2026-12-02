@@ -82,7 +82,9 @@ void main() {
     await tester.tap(find.text('项目').last);
     await tester.pumpAndSettle();
     final entry = find.text('创建第一个项目');
-    await tester.tap(entry.evaluate().isNotEmpty ? entry : find.text('新建项目').first);
+    await tester.tap(
+      entry.evaluate().isNotEmpty ? entry : find.text('新建项目').first,
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'AI 规划项目');

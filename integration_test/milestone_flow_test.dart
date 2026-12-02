@@ -39,7 +39,11 @@ void main() {
     expect(find.text(title), findsWidgets);
   }
 
-  Future<void> addMilestone(WidgetTester tester, String title) async {
+  Future<void> addMilestone(
+    WidgetTester tester,
+    E2eHarness harness,
+    String title,
+  ) async {
     final add = find.widgetWithText(TextButton, '添加');
     await tester.ensureVisible(add);
     await tester.pumpAndSettle();
@@ -54,16 +58,17 @@ void main() {
       title,
     );
     await tester.tap(
-      find.descendant(of: dialog, matching: find.widgetWithText(FilledButton, '添加')),
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(FilledButton, '添加'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text(title), findsOneWidget);
   }
 
-  Finder milestoneCard(String title) => find.ancestor(
-    of: find.text(title),
-    matching: find.byType(SurfaceCard),
-  );
+  Finder milestoneCard(String title) =>
+      find.ancestor(of: find.text(title), matching: find.byType(SurfaceCard));
 
   Future<void> toggleMilestone(WidgetTester tester, String title) async {
     final card = milestoneCard(title);
@@ -88,8 +93,8 @@ void main() {
   testWidgets('勾选里程碑驱动进度并自动完成项目', (tester) async {
     final harness = await start(tester);
     await createProject(tester, '进度验证项目');
-    await addMilestone(tester, '搭建骨架');
-    await addMilestone(tester, '补完测试');
+    await addMilestone(tester, harness, '搭建骨架');
+    await addMilestone(tester, harness, '补完测试');
 
     expect(find.text('0/2 已完成'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
@@ -146,8 +151,8 @@ void main() {
   testWidgets('删除里程碑后重新计算完成数与进度', (tester) async {
     final harness = await start(tester);
     await createProject(tester, '删除里程碑项目');
-    await addMilestone(tester, '已完成项');
-    await addMilestone(tester, '待办项');
+    await addMilestone(tester, harness, '已完成项');
+    await addMilestone(tester, harness, '待办项');
     await toggleMilestone(tester, '已完成项');
     expect(find.text('1/2 已完成'), findsOneWidget);
 
@@ -155,14 +160,9 @@ void main() {
     await tester.ensureVisible(card);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(
-        of: card,
-        matching: find.byTooltip('删除里程碑'),
-      ),
+      find.descendant(of: card, matching: find.byTooltip('删除里程碑')),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('已完成项'), findsNothing);
+    await harness.pumpUntilGone(tester, find.text('已完成项'));
     expect(find.text('0/1 已完成'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
     expect((await onlyProject(harness)).progress, 0);

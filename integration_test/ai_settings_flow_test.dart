@@ -113,7 +113,8 @@ Future<void> _askCompanion(WidgetTester tester, String text) async {
 
 class _FakeOpenAi {
   _FakeOpenAi._(this._server, this.reply)
-    : baseUrl = 'http://${_server.address.address}:${_server.port}/v1/chat/completions';
+    : baseUrl =
+          'http://${_server.address.address}:${_server.port}/v1/chat/completions';
 
   final HttpServer _server;
   final String reply;
@@ -133,7 +134,8 @@ class _FakeOpenAi {
   void _listen() {
     _server.listen((request) async {
       requestCount++;
-      lastAuthorization = request.headers.value(HttpHeaders.authorizationHeader) ?? '';
+      lastAuthorization =
+          request.headers.value(HttpHeaders.authorizationHeader) ?? '';
       lastBody = await utf8.decoder.bind(request).join();
       request.response
         ..statusCode = 200

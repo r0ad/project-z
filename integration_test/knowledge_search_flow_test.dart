@@ -25,11 +25,7 @@ void main() {
       ),
     );
     final entryB = await harness.deps.knowledge.create(
-      const KnowledgeDraft(
-        title: '复盘乙',
-        content: '接口重试策略。',
-        tagNames: ['标签乙'],
-      ),
+      const KnowledgeDraft(title: '复盘乙', content: '接口重试策略。', tagNames: ['标签乙']),
     );
     await harness.deps.knowledge.create(
       const KnowledgeDraft(

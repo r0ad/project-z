@@ -37,9 +37,7 @@ void main() {
     await tester.pumpAndSettle();
     final createEntry = find.text('创建第一个项目');
     await tester.tap(
-      createEntry.evaluate().isNotEmpty
-          ? createEntry
-          : find.text('新建项目').first,
+      createEntry.evaluate().isNotEmpty ? createEntry : find.text('新建项目').first,
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '端到端验证项目');
@@ -67,13 +65,13 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '端到端知识');
     await tester.enterText(find.byType(TextField).at(1), '端到端测试写入的正文。');
     final saveButton = find.widgetWithText(FilledButton, '保存');
+    await harness.hideKeyboard(tester);
     await tester.ensureVisible(saveButton);
     await tester.pumpAndSettle();
     await tester.tap(saveButton);
-    await tester.pumpAndSettle();
 
     // 保存成功应以「编辑器关闭 + 数据真的落库」为准，不能只命中输入框里的文字。
-    expect(saveButton, findsNothing);
+    await harness.pumpUntilGone(tester, saveButton);
     expect(find.text('端到端知识'), findsWidgets);
     final titles = (await harness.deps.knowledge.list()).map((e) => e.title);
     expect(titles, contains('端到端知识'));

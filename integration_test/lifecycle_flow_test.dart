@@ -87,9 +87,7 @@ void main() {
   testWidgets('删除项目后知识保留', (tester) async {
     final harness = await start(
       tester,
-      knowledge: const [
-        KnowledgeDraft(title: '项目删除后留下的知识', content: '正文'),
-      ],
+      knowledge: const [KnowledgeDraft(title: '项目删除后留下的知识', content: '正文')],
     );
     await openProjects(tester);
     await createProject(tester, '待删除项目');
@@ -133,7 +131,9 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
 
-    final savedTitles = (await harness.deps.knowledge.list()).map((e) => e.title);
+    final savedTitles = (await harness.deps.knowledge.list()).map(
+      (e) => e.title,
+    );
     expect(savedTitles, contains('改过的标题'));
     // 保存后回到详情页会异步重载，等新标题真正渲染出来。
     await harness.pumpUntil(tester, find.text('改过的标题'));

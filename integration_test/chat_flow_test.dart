@@ -44,7 +44,11 @@ class FakeChatGateway {
     await utf8.decoder.bind(request).join();
     final response = request.response
       ..statusCode = HttpStatus.ok
-      ..headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8');
+      ..headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
 
     if (requestCount == 1) {
       // 在标记内部切开，制造真实的半包。
@@ -65,7 +69,9 @@ class FakeChatGateway {
     final cuts = <String>[];
     const size = 17;
     for (var i = 0; i < text.length; i += size) {
-      cuts.add(text.substring(i, i + size > text.length ? text.length : i + size));
+      cuts.add(
+        text.substring(i, i + size > text.length ? text.length : i + size),
+      );
     }
     return cuts;
   }
@@ -105,11 +111,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_upward));
 
     // 确认卡出现，摘要用人类可读标题；正文里不能有标记。
-    await harness.pumpUntil(
-      tester,
-      find.text('点点想执行这些操作'),
-      reason: '等待确认卡出现',
-    );
+    await harness.pumpUntil(tester, find.text('点点想执行这些操作'), reason: '等待确认卡出现');
     expect(find.textContaining('账号定位'), findsWidgets);
     expect(find.textContaining('DSML'), findsNothing);
     expect(find.text('需确认'), findsOneWidget);

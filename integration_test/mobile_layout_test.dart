@@ -42,9 +42,7 @@ void main() {
     await tester.pumpAndSettle();
     final createEntry = find.text('创建第一个项目');
     await tester.tap(
-      createEntry.evaluate().isNotEmpty
-          ? createEntry
-          : find.text('新建项目').first,
+      createEntry.evaluate().isNotEmpty ? createEntry : find.text('新建项目').first,
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '窄屏验证项目');

@@ -15,18 +15,10 @@ void main() {
   testWidgets('收藏、按收藏筛选、叠加标签、取消收藏后为空', (tester) async {
     final harness = await E2eHarness.create();
     await harness.deps.knowledge.create(
-      const KnowledgeDraft(
-        title: '收藏甲',
-        content: '这条会被收藏。',
-        tagNames: ['标签甲'],
-      ),
+      const KnowledgeDraft(title: '收藏甲', content: '这条会被收藏。', tagNames: ['标签甲']),
     );
     await harness.deps.knowledge.create(
-      const KnowledgeDraft(
-        title: '普通乙',
-        content: '这条不收藏。',
-        tagNames: ['标签乙'],
-      ),
+      const KnowledgeDraft(title: '普通乙', content: '这条不收藏。', tagNames: ['标签乙']),
     );
     await harness.deps.knowledge.create(
       const KnowledgeDraft(
