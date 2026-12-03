@@ -4,8 +4,19 @@ import 'package:uuid/uuid.dart';
 
 import '../../app/app_dependencies.dart';
 import '../../core/app_events.dart';
+import '../../data/ai/share_code.dart';
 import '../../data/ai/types.dart';
 import '../../domain/models.dart';
+
+/// 解析后的分享码与可能冲突的本机配置。
+class ShareImportPreview {
+  const ShareImportPreview({required this.payload, this.conflict});
+
+  final ShareCodePayload payload;
+  final AiConfig? conflict;
+
+  bool get hasConflict => conflict != null;
+}
 
 class SettingsState extends Equatable {
   const SettingsState({
@@ -157,6 +168,93 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   Future<String?> apiKeyFor(String id) => _deps.aiConfigs.readApiKey(id);
+
+  /// 生成分享码；没有保存 Key 时直接拒绝，避免生成「导入后还要手填」的半套配置。
+  Future<String> createShareCode(String configId, ShareTtl ttl) async {
+    AiConfig? config;
+    for (final item in state.configs) {
+      if (item.id == configId) {
+        config = item;
+        break;
+      }
+    }
+    if (config == null) {
+      throw ShareCodeException('找不到这套配置，请刷新后重试');
+    }
+    final key = (await _deps.aiConfigs.readApiKey(configId) ?? '').trim();
+    if (key.isEmpty) {
+      throw ShareCodeException('这套配置没有保存 API Key，无法分享');
+    }
+    final issuedAt = DateTime.now().toUtc();
+    return encodeShareCode(
+      ShareCodePayload(
+        name: config.name,
+        providerKey: config.providerKey,
+        baseUrl: config.baseUrl,
+        model: config.model,
+        temperature: config.temperature,
+        maxTokens: config.maxTokens,
+        timeoutSeconds: config.timeoutSeconds,
+        supportsTools: config.supportsTools,
+        supportsStream: config.supportsStream,
+        apiKey: key,
+        issuedAt: issuedAt,
+        expiresAt: ttl.expiresAtFrom(issuedAt),
+      ),
+    );
+  }
+
+  /// 解析分享码并检查是否与现有配置重复（同 Base URL + 模型）。
+  ShareImportPreview previewShareCode(String text) {
+    final payload = decodeShareCode(text);
+    AiConfig? conflict;
+    for (final config in state.configs) {
+      if (config.baseUrl == payload.baseUrl && config.model == payload.model) {
+        conflict = config;
+        break;
+      }
+    }
+    return ShareImportPreview(payload: payload, conflict: conflict);
+  }
+
+  /// 写入配置与 Key，并设为当前使用。[overwrite] 时沿用冲突配置的 id 与本地名称。
+  Future<AiConfig> importShareCode(
+    ShareImportPreview preview, {
+    bool overwrite = false,
+  }) async {
+    emit(state.copyWith(saving: true, error: null));
+    try {
+      final payload = preview.payload;
+      final existing = overwrite ? preview.conflict : null;
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final config = AiConfig(
+        id: existing?.id ?? _uuid.v4(),
+        name: existing?.name ?? payload.name,
+        providerKey: payload.providerKey,
+        baseUrl: payload.baseUrl,
+        model: payload.model,
+        temperature: payload.temperature,
+        maxTokens: payload.maxTokens,
+        timeoutSeconds: payload.timeoutSeconds,
+        isActive: true,
+        supportsTools: payload.supportsTools,
+        supportsStream: payload.supportsStream,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      );
+      await _deps.aiConfigs.save(config, apiKey: payload.apiKey);
+      await load();
+      emit(state.copyWith(saving: false));
+      AppEvents.bump();
+      return config;
+    } on ShareCodeException {
+      emit(state.copyWith(saving: false));
+      rethrow;
+    } catch (e) {
+      emit(state.copyWith(saving: false, error: e.toString()));
+      rethrow;
+    }
+  }
 
   Future<void> test(AiConfig config, {String apiKey = ''}) async {
     emit(state.copyWith(testing: true, testResult: null, error: null));

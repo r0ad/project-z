@@ -12,6 +12,7 @@ import '../../data/update/update_service.dart';
 import '../../domain/models.dart';
 import '../backup/backup_page.dart';
 import 'settings_cubit.dart';
+import 'share_code_dialogs.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -214,10 +215,22 @@ class _SettingsView extends StatelessWidget {
                       SectionTitle(
                         'AI 供应商',
                         subtitle: '至少激活一个，才能使用 AI 拆解、记录整理和对话',
-                        action: FilledButton.tonalIcon(
-                          onPressed: () => _openConfig(context),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('添加'),
+                        action: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: () => showImportShareCodeDialog(
+                                context,
+                              ),
+                              child: const Text('导入'),
+                            ),
+                            const SizedBox(width: 4),
+                            FilledButton.tonalIcon(
+                              onPressed: () => _openConfig(context),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('添加'),
+                            ),
+                          ],
                         ),
                       ),
                       if (state.loading)
@@ -249,6 +262,13 @@ class _SettingsView extends StatelessWidget {
                                 onPressed: () => _openConfig(context),
                                 icon: const Icon(Icons.auto_awesome, size: 18),
                                 label: const Text('配置 DeepSeek'),
+                              ),
+                              const SizedBox(height: 6),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    showImportShareCodeDialog(context),
+                                icon: const Icon(Icons.qr_code_2, size: 18),
+                                label: const Text('用分享码导入'),
                               ),
                             ],
                           ),
@@ -305,6 +325,13 @@ class _SettingsView extends StatelessWidget {
                                       TextButton(
                                         onPressed: () => _test(context, config),
                                         child: const Text('测试连接'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => showShareCodeDialog(
+                                          context,
+                                          config,
+                                        ),
+                                        child: const Text('分享'),
                                       ),
                                       TextButton(
                                         onPressed: () => _openConfig(
