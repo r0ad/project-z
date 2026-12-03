@@ -173,6 +173,9 @@ flutter test integration_test/ai_planning_review_test.dart -d windows
 # 统计页空数据端到端（零值指标、空图表、未配置 AI 的复盘提示）
 flutter test integration_test/stats_empty_flow_test.dart -d windows
 
+# 统计页有数据端到端（本周记录、活跃项目、完成里程碑、知识条目取自真实仓储）
+flutter test integration_test/stats_data_flow_test.dart -d windows
+
 # AI 鉴权与限流端到端（401 提示改 Key、429 提示稍后再试，均不重试）
 flutter test integration_test/ai_error_branches_test.dart -d windows
 
