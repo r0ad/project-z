@@ -365,4 +365,39 @@ void main() {
     expect(payload.expiresAt, isNull);
     expect(payload.apiKey, 'sk-forever');
   });
+
+  testWidgets('没有 API Key 的配置不能生成分享码', (tester) async {
+    final deps = harness.deps;
+    await deps.aiConfigs.save(
+      AiConfig(
+        id: 'missing-key',
+        name: '缺 Key 配置',
+        providerKey: 'custom',
+        baseUrl: 'https://example.com/v1',
+        model: 'missing-model',
+        temperature: 0.7,
+        maxTokens: 1024,
+        timeoutSeconds: 30,
+        isActive: true,
+        supportsTools: true,
+        supportsStream: true,
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+      apiKey: 'sk-will-be-removed',
+    );
+    await deps.secrets.delete('ai_key_missing-key');
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await harness.pumpUntil(tester, find.text('缺 Key 配置'));
+
+    await tester.tap(find.widgetWithText(TextButton, '分享').first);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('没有保存 API Key'), findsOneWidget);
+    expect(find.byType(SelectableText), findsNothing);
+  });
 }
