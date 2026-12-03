@@ -203,7 +203,7 @@ flutter test integration_test/knowledge_search_flow_test.dart -d windows
 # GitCode 备份端到端（注入假 API、上传、删库恢复、Token 失效不写远端）
 flutter test integration_test/gitcode_backup_flow_test.dart -d windows
 
-# 配置分享码端到端（生成 → 删除配置 → 导入 → 设为当前 → 用导入的 Key 对话；含过期拒绝与冲突新建）
+# 配置分享码端到端（生成 → 删除配置 → 导入 → 设为当前 → 用导入的 Key 对话；含过期拒绝与冲突覆盖/新建）
 flutter test integration_test/share_code_flow_test.dart -d windows
 
 # 真实 DeepSeek 联调（需要环境变量）

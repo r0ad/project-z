@@ -248,4 +248,78 @@ void main() {
     expect(imported.temperature, 0.9);
     expect(await deps.aiConfigs.readApiKey(imported.id), 'sk-imported');
   });
+
+  testWidgets('导入冲突时选择覆盖会保留本机配置并替换 Key', (tester) async {
+    final deps = harness.deps;
+    final baseUrl = 'http://127.0.0.1:${server.port}/v1';
+    await deps.aiConfigs.save(
+      AiConfig(
+        id: 'existing',
+        name: '本机已有',
+        providerKey: 'custom',
+        baseUrl: baseUrl,
+        model: 'share-model',
+        temperature: 0.5,
+        maxTokens: 2048,
+        timeoutSeconds: 60,
+        isActive: true,
+        supportsTools: true,
+        supportsStream: true,
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+      apiKey: 'sk-existing',
+    );
+    final code = encodeShareCode(
+      ShareCodePayload(
+        name: '朋友的配置',
+        providerKey: 'custom',
+        baseUrl: baseUrl,
+        model: 'share-model',
+        temperature: 0.9,
+        maxTokens: 4096,
+        timeoutSeconds: 90,
+        supportsTools: false,
+        supportsStream: true,
+        apiKey: 'sk-imported',
+        issuedAt: DateTime.now().toUtc(),
+        expiresAt: null,
+      ),
+    );
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await harness.pumpUntil(tester, find.text('本机已有'));
+
+    await tester.tap(find.widgetWithText(TextButton, '导入').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), code);
+    await harness.hideKeyboard(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, '导入'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '覆盖'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('导入这套配置？'), findsOneWidget);
+    await tester.tap(find.text('导入并设为当前'));
+    await harness.pumpUntilGone(tester, find.text('导入这套配置？'));
+    await tester.pumpAndSettle();
+
+    final configs = await deps.aiConfigs.list();
+    expect(configs, hasLength(1));
+    final config = configs.single;
+    expect(config.id, 'existing');
+    expect(config.name, '本机已有');
+    expect(config.createdAt, 1);
+    expect(config.temperature, 0.9);
+    expect(config.maxTokens, 4096);
+    expect(await deps.aiConfigs.readApiKey('existing'), 'sk-imported');
+  });
 }
