@@ -322,4 +322,47 @@ void main() {
     expect(config.maxTokens, 4096);
     expect(await deps.aiConfigs.readApiKey('existing'), 'sk-imported');
   });
+
+  testWidgets('分享码可以选永久有效期', (tester) async {
+    final deps = harness.deps;
+    await deps.aiConfigs.save(
+      AiConfig(
+        id: 'forever',
+        name: '永久分享',
+        providerKey: 'custom',
+        baseUrl: 'https://example.com/v1',
+        model: 'forever-model',
+        temperature: 0.7,
+        maxTokens: 1024,
+        timeoutSeconds: 30,
+        isActive: true,
+        supportsTools: true,
+        supportsStream: true,
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+      apiKey: 'sk-forever',
+    );
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await harness.pumpUntil(tester, find.text('永久分享'));
+
+    await tester.tap(find.widgetWithText(TextButton, '分享').first);
+    await harness.pumpUntil(tester, find.byType(SelectableText));
+
+    await tester.tap(find.byType(DropdownButtonFormField<ShareTtl>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('永久').last);
+    await tester.pumpAndSettle();
+    await harness.pumpUntil(tester, find.byType(SelectableText));
+
+    final code = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    expect(code, startsWith('DD1-'));
+    final payload = decodeShareCode(code);
+    expect(payload.expiresAt, isNull);
+    expect(payload.apiKey, 'sk-forever');
+  });
 }
