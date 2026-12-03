@@ -123,9 +123,15 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '保存配置').last);
     await harness.pumpUntil(tester, find.text('GitCode 配置已保存'));
 
-    await tester.tap(find.widgetWithText(OutlinedButton, '测试连接').last);
+    // SnackBar 会盖住下方的按钮，等它消失再点，否则全量跑时容易点空。
+    await harness.pumpUntilGone(tester, find.text('GitCode 配置已保存'));
+    final testConn = find.widgetWithText(OutlinedButton, '测试连接').last;
+    await tester.ensureVisible(testConn);
+    await tester.pumpAndSettle();
+    await tester.tap(testConn);
     await harness.pumpUntil(tester, find.text('GitCode 连接成功'));
 
+    await harness.pumpUntilGone(tester, find.text('GitCode 连接成功'));
     final upload = find.widgetWithText(OutlinedButton, '上传备份').last;
     await tester.ensureVisible(upload);
     await tester.pumpAndSettle();
@@ -172,6 +178,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '保存配置').last);
     await harness.pumpUntil(tester, find.text('GitCode 配置已保存'));
 
+    await harness.pumpUntilGone(tester, find.text('GitCode 连接成功'));
     final upload = find.widgetWithText(OutlinedButton, '上传备份').last;
     await tester.ensureVisible(upload);
     await tester.pumpAndSettle();
