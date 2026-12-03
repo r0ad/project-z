@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:diandian/data/ai/share_code.dart';
 import 'package:diandian/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -133,5 +134,118 @@ void main() {
     expect(configs, hasLength(1));
     expect(configs.single.isActive, isTrue);
     expect(await deps.aiConfigs.readApiKey(configs.single.id), 'sk-e2e-share-9876');
+  });
+
+  testWidgets('过期分享码给出日期且不写入配置', (tester) async {
+    final now = DateTime.now().toUtc();
+    final code = encodeShareCode(
+      ShareCodePayload(
+        name: '过期配置',
+        providerKey: 'custom',
+        baseUrl: 'https://example.com/v1',
+        model: 'expired-model',
+        temperature: 0.7,
+        maxTokens: 1024,
+        timeoutSeconds: 30,
+        supportsTools: true,
+        supportsStream: true,
+        apiKey: 'sk-expired',
+        issuedAt: now.subtract(const Duration(days: 3)),
+        expiresAt: now.subtract(const Duration(days: 1)),
+      ),
+    );
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('用分享码导入'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), code);
+    await harness.hideKeyboard(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, '导入'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('分享码已于'), findsOneWidget);
+    expect(await harness.deps.aiConfigs.list(), isEmpty);
+  });
+
+  testWidgets('导入冲突时选择新建会保留本机配置', (tester) async {
+    final deps = harness.deps;
+    final baseUrl = 'http://127.0.0.1:${server.port}/v1';
+    await deps.aiConfigs.save(
+      AiConfig(
+        id: 'existing',
+        name: '本机已有',
+        providerKey: 'custom',
+        baseUrl: baseUrl,
+        model: 'share-model',
+        temperature: 0.5,
+        maxTokens: 2048,
+        timeoutSeconds: 60,
+        isActive: true,
+        supportsTools: true,
+        supportsStream: true,
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+      apiKey: 'sk-existing',
+    );
+    final code = encodeShareCode(
+      ShareCodePayload(
+        name: '朋友的同名配置',
+        providerKey: 'custom',
+        baseUrl: baseUrl,
+        model: 'share-model',
+        temperature: 0.9,
+        maxTokens: 4096,
+        timeoutSeconds: 90,
+        supportsTools: false,
+        supportsStream: true,
+        apiKey: 'sk-imported',
+        issuedAt: DateTime.now().toUtc(),
+        expiresAt: null,
+      ),
+    );
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await harness.pumpUntil(tester, find.text('本机已有'));
+
+    await tester.tap(find.widgetWithText(TextButton, '导入').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), code);
+    await harness.hideKeyboard(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, '导入'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已经有这套配置'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, '新建一份'));
+    await tester.pumpAndSettle();
+    expect(find.text('导入这套配置？'), findsOneWidget);
+    await tester.tap(find.text('导入并设为当前'));
+    await harness.pumpUntilGone(tester, find.text('导入这套配置？'));
+    await tester.pumpAndSettle();
+
+    final configs = await deps.aiConfigs.list();
+    expect(configs, hasLength(2));
+    expect(configs.where((c) => c.id == 'existing'), hasLength(1));
+    final imported = configs.firstWhere((c) => c.id != 'existing');
+    expect(imported.temperature, 0.9);
+    expect(await deps.aiConfigs.readApiKey(imported.id), 'sk-imported');
   });
 }
