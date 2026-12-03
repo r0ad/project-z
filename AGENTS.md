@@ -203,6 +203,9 @@ flutter test integration_test/knowledge_favorites_flow_test.dart -d windows
 # 知识中文搜索端到端（搜索子串、叠加标签与收藏、清空关键词）
 flutter test integration_test/knowledge_search_flow_test.dart -d windows
 
+# 知识元数据编辑端到端（新增标签、关联项目、保存后可按新标签筛选）
+flutter test integration_test/knowledge_edit_meta_flow_test.dart -d windows
+
 # GitCode 备份端到端（注入假 API、上传、删库恢复、Token 失效不写远端）
 flutter test integration_test/gitcode_backup_flow_test.dart -d windows
 
