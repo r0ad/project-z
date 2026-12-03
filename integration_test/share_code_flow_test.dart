@@ -1,0 +1,137 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:diandian/domain/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/e2e_harness.dart';
+
+/// 分享码端到端：生成 → 删除配置 → 导入 → 设为当前 → 真发一次请求验证 Key。
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  late E2eHarness harness;
+  late HttpServer server;
+  final authHeaders = <String?>[];
+
+  setUp(() async {
+    harness = await E2eHarness.create();
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      await request.drain<void>();
+      authHeaders.add(request.headers.value(HttpHeaders.authorizationHeader));
+      request.response.headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
+      request.response.add(
+        utf8.encode(
+          'data: {"choices":[{"delta":{"content":"导入的配置可用。"}}]}\n\n',
+        ),
+      );
+      request.response.add(utf8.encode('data: [DONE]\n\n'));
+      await request.response.close();
+    });
+  });
+
+  tearDown(() async {
+    await harness.dispose();
+    await server.close(force: true);
+  });
+
+  testWidgets('分享码生成、导入后可以直接对话', (tester) async {
+    final deps = harness.deps;
+    await deps.aiConfigs.save(
+      AiConfig(
+        id: 'share-source',
+        name: '分享用配置',
+        providerKey: 'custom',
+        baseUrl: 'http://127.0.0.1:${server.port}/v1',
+        model: 'share-model',
+        temperature: 0.5,
+        maxTokens: 2048,
+        timeoutSeconds: 60,
+        isActive: true,
+        supportsTools: false,
+        supportsStream: true,
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+      apiKey: 'sk-e2e-share-9876',
+    );
+
+    await harness.pumpApp(tester);
+    await tester.tap(find.text('进入点点'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+
+    // 生成分享码。
+    await harness.pumpUntil(tester, find.text('分享用配置'));
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextButton, '分享'),
+      200,
+    );
+    await tester.tap(find.widgetWithText(TextButton, '分享'));
+    await harness.pumpUntil(
+      tester,
+      find.textContaining('包含这套配置的 API Key'),
+    );
+    await harness.pumpUntil(tester, find.byType(SelectableText));
+    final code = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
+    expect(code.startsWith('DD1-'), isTrue);
+    await tester.tap(find.widgetWithText(FilledButton, '复制'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '关闭'));
+    await tester.pumpAndSettle();
+
+    // 删除本机配置，回到空态。
+    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有 AI 配置'), findsOneWidget);
+
+    // 导入刚才的分享码。
+    await tester.tap(find.text('用分享码导入'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), code);
+    await harness.hideKeyboard(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, '导入'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('导入这套配置？'), findsOneWidget);
+    expect(find.text('模型：share-model'), findsOneWidget);
+    expect(find.textContaining('••••9876'), findsOneWidget);
+    await tester.tap(find.text('导入并设为当前'));
+    await harness.pumpUntilGone(tester, find.text('导入这套配置？'));
+    await tester.pumpAndSettle();
+    expect(find.text('分享用配置'), findsOneWidget);
+    expect(find.text('使用中'), findsOneWidget);
+
+    // 导入的 Key 真的能发请求。
+    await tester.tap(find.text('今日'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('问问点点'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '你好');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await harness.pumpUntil(tester, find.text('导入的配置可用。'));
+
+    expect(authHeaders, contains('Bearer sk-e2e-share-9876'));
+    final configs = await deps.aiConfigs.list();
+    expect(configs, hasLength(1));
+    expect(configs.single.isActive, isTrue);
+    expect(await deps.aiConfigs.readApiKey(configs.single.id), 'sk-e2e-share-9876');
+  });
+}
