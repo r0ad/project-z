@@ -99,6 +99,7 @@ Drift schema v1，14 张表：
 - 新增供应商：改 `catalog.dart` 的 `providerPresets`，不需要改设置页表单（预设会自动填充）。
 - `AiConfig` 存数据库；**API Key 只存系统安全存储**，storage key 为 `ai_key_<configId>`。
 - 禁止把任何 Key、token、base_url 硬编码进源码或提交。发现泄露立即轮换。
+- **配置分享码**：`lib/data/ai/share_code.dart` 负责编码/解码，格式 `DD1-<base64url(CRC32 || deflate(JSON))>`；设置页「分享」与「导入」在 `lib/features/settings/share_code_dialogs.dart`。分享码**包含 API Key**（否则导入后仍要手填，失去一键配置的意义），因此必须在生成面板明确警告「发给信任的人，停用请到供应商后台撤销 Key」。压缩 + base64 **不是加密**，不要宣传成加密；有效期只靠客户端时钟判断，无法远程撤回。新增字段或换版本时改前缀（`DD2-`），旧版本要给出「不支持这个版本」而不是「损坏」。解码必须限制码长与解压后大小，防压缩炸弹。
 
 ### 6.3 测试钩子
 
@@ -201,6 +202,9 @@ flutter test integration_test/knowledge_search_flow_test.dart -d windows
 
 # GitCode 备份端到端（注入假 API、上传、删库恢复、Token 失效不写远端）
 flutter test integration_test/gitcode_backup_flow_test.dart -d windows
+
+# 配置分享码端到端（生成 → 删除配置 → 导入 → 设为当前 → 用导入的 Key 对话）
+flutter test integration_test/share_code_flow_test.dart -d windows
 
 # 真实 DeepSeek 联调（需要环境变量）
 flutter test test/integration/deepseek_live_test.dart
