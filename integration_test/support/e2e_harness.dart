@@ -16,7 +16,7 @@ import 'package:diandian/main.dart';
 class E2eHarness {
   E2eHarness._(this.deps, this._dir);
 
-  final AppDependencies deps;
+  AppDependencies deps;
   final Directory _dir;
   bool _disposed = false;
 
@@ -38,6 +38,18 @@ class E2eHarness {
     final harness = E2eHarness._(deps, dir);
     addTearDown(harness.dispose);
     return harness;
+  }
+
+  /// 数据目录路径：需要验证「重启后仍在」时可直接复用。
+  String get dataDir => _dir.path;
+
+  /// 关库后用同一目录重新装配依赖，模拟应用重启。
+  Future<void> restart() async {
+    await deps.database.close();
+    deps = await AppDependencies.bootstrap(
+      dataDir: _dir.path,
+      secretsFile: p.join(_dir.path, 'secrets.json'),
+    );
   }
 
   /// 注入一条指向本地假网关的激活配置，密钥只写到临时 secrets 文件。
