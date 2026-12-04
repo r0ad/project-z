@@ -76,8 +76,6 @@ class FakeDeps implements AppDependencies {
   );
 }
 
-
-
 AiConfig seedConfig({String id = 'local', String name = '本机配置'}) => AiConfig(
   id: id,
   name: name,

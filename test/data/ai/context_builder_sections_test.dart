@@ -136,7 +136,10 @@ void main() {
     });
 
     test('超过 limit 的日志被截掉', () {
-      final many = List.generate(20, (i) => log(id: 'l$i', date: '2026-11-${i + 1}'));
+      final many = List.generate(
+        20,
+        (i) => log(id: 'l$i', date: '2026-11-${i + 1}'),
+      );
       final text = builder.logs(many, limit: 5);
       expect(text, contains('2026-11-5：'));
       expect(text, isNot(contains('2026-11-6：')));

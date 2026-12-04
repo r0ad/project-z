@@ -62,7 +62,10 @@ void main() {
   void expectStat(String label, String value) {
     final tile = find.widgetWithText(StatTile, label);
     expect(tile, findsOneWidget);
-    expect(find.descendant(of: tile, matching: find.text(value)), findsOneWidget);
+    expect(
+      find.descendant(of: tile, matching: find.text(value)),
+      findsOneWidget,
+    );
   }
 
   testWidgets('统计页展示真实记录、项目、里程碑与知识数量', (tester) async {

@@ -14,8 +14,10 @@ Future<void> showShareCodeDialog(BuildContext context, AiConfig config) {
   final cubit = context.read<SettingsCubit>();
   return showDialog<void>(
     context: context,
-    builder: (_) =>
-        BlocProvider<SettingsCubit>.value(value: cubit, child: _ShareCodeDialog(config: config)),
+    builder: (_) => BlocProvider<SettingsCubit>.value(
+      value: cubit,
+      child: _ShareCodeDialog(config: config),
+    ),
   );
 }
 

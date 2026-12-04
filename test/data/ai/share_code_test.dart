@@ -22,16 +22,14 @@ ShareCodePayload _payload({
     supportsStream: true,
     apiKey: apiKey,
     issuedAt: issuedAt ?? DateTime.utc(2026, 12, 3, 7, 0),
-    expiresAt: permanent ? null : (expiresAt ?? DateTime.utc(2026, 12, 10, 7, 0)),
+    expiresAt: permanent
+        ? null
+        : (expiresAt ?? DateTime.utc(2026, 12, 10, 7, 0)),
   );
 }
 
 Matcher throwsShareCode(Object messageMatcher) => throwsA(
-  isA<ShareCodeException>().having(
-    (e) => e.message,
-    'message',
-    messageMatcher,
-  ),
+  isA<ShareCodeException>().having((e) => e.message, 'message', messageMatcher),
 );
 
 void main() {

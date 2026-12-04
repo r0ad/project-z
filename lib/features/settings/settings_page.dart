@@ -219,9 +219,8 @@ class _SettingsView extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             TextButton(
-                              onPressed: () => showImportShareCodeDialog(
-                                context,
-                              ),
+                              onPressed: () =>
+                                  showImportShareCodeDialog(context),
                               child: const Text('导入'),
                             ),
                             const SizedBox(width: 4),

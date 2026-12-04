@@ -29,9 +29,7 @@ void main() {
         charset: 'utf-8',
       );
       request.response.add(
-        utf8.encode(
-          'data: {"choices":[{"delta":{"content":"导入的配置可用。"}}]}\n\n',
-        ),
+        utf8.encode('data: {"choices":[{"delta":{"content":"导入的配置可用。"}}]}\n\n'),
       );
       request.response.add(utf8.encode('data: [DONE]\n\n'));
       await request.response.close();
@@ -72,15 +70,9 @@ void main() {
 
     // 生成分享码。
     await harness.pumpUntil(tester, find.text('分享用配置'));
-    await tester.scrollUntilVisible(
-      find.widgetWithText(TextButton, '分享'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.widgetWithText(TextButton, '分享'), 200);
     await tester.tap(find.widgetWithText(TextButton, '分享'));
-    await harness.pumpUntil(
-      tester,
-      find.textContaining('包含这套配置的 API Key'),
-    );
+    await harness.pumpUntil(tester, find.textContaining('包含这套配置的 API Key'));
     await harness.pumpUntil(tester, find.byType(SelectableText));
     final code = tester
         .widget<SelectableText>(find.byType(SelectableText))
@@ -133,7 +125,10 @@ void main() {
     final configs = await deps.aiConfigs.list();
     expect(configs, hasLength(1));
     expect(configs.single.isActive, isTrue);
-    expect(await deps.aiConfigs.readApiKey(configs.single.id), 'sk-e2e-share-9876');
+    expect(
+      await deps.aiConfigs.readApiKey(configs.single.id),
+      'sk-e2e-share-9876',
+    );
   });
 
   testWidgets('过期分享码给出日期且不写入配置', (tester) async {
@@ -359,7 +354,9 @@ void main() {
     await tester.pumpAndSettle();
     await harness.pumpUntil(tester, find.byType(SelectableText));
 
-    final code = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final code = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
     expect(code, startsWith('DD1-'));
     final payload = decodeShareCode(code);
     expect(payload.expiresAt, isNull);

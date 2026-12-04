@@ -219,16 +219,10 @@ void main() {
   test('clamps logs limit and rejects unknown ids', () async {
     final projectId = await createProject();
     await tools.execute(
-      call(ProjectTools.createLog, {
-        'projectId': projectId,
-        'progress': '第一条',
-      }),
+      call(ProjectTools.createLog, {'projectId': projectId, 'progress': '第一条'}),
     );
     await tools.execute(
-      call(ProjectTools.createLog, {
-        'projectId': projectId,
-        'progress': '第二条',
-      }),
+      call(ProjectTools.createLog, {'projectId': projectId, 'progress': '第二条'}),
     );
 
     final limited = decode(

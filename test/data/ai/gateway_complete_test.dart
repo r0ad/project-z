@@ -113,7 +113,10 @@ void main() {
     expect(body['temperature'], 0.3);
     expect(body['max_tokens'], 512);
     expect(body['response_format'], {'type': 'json_object'});
-    expect((body['tools'] as List).single['function']['name'], 'create_project');
+    expect(
+      (body['tools'] as List).single['function']['name'],
+      'create_project',
+    );
     expect(body.containsKey('stream'), isFalse);
   });
 
@@ -209,10 +212,7 @@ void main() {
     addTearDown(server.close);
 
     final gateway = OpenAiCompatibleGateway();
-    await gateway.testConnection(
-      config: _config(server.baseUrl),
-      apiKey: 'k',
-    );
+    await gateway.testConnection(config: _config(server.baseUrl), apiKey: 'k');
 
     expect(server.bodies.single['max_tokens'], 512);
     final messages = server.bodies.single['messages'] as List;
@@ -224,9 +224,11 @@ void main() {
       request.response
         ..statusCode = 500
         ..headers.contentType = ContentType.json
-        ..write(jsonEncode({
-          'error': {'message': '上游炸了'},
-        }));
+        ..write(
+          jsonEncode({
+            'error': {'message': '上游炸了'},
+          }),
+        );
     });
     await server.start();
     addTearDown(server.close);

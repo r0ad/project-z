@@ -54,9 +54,7 @@ void main() {
   });
 
   testWidgets('StatTile 显示数值与标签', (tester) async {
-    await tester.pumpWidget(
-      host(const StatTile(label: '活跃项目', value: '3')),
-    );
+    await tester.pumpWidget(host(const StatTile(label: '活跃项目', value: '3')));
     expect(find.text('3'), findsOneWidget);
     expect(find.text('活跃项目'), findsOneWidget);
   });
@@ -64,11 +62,7 @@ void main() {
   testWidgets('StatTile 带图标时渲染图标', (tester) async {
     await tester.pumpWidget(
       host(
-        const StatTile(
-          label: '完成里程碑',
-          value: '12',
-          icon: Icons.flag_outlined,
-        ),
+        const StatTile(label: '完成里程碑', value: '12', icon: Icons.flag_outlined),
       ),
     );
     expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
@@ -94,10 +88,12 @@ void main() {
     final box = tester.getSize(find.byType(PagePad));
     expect(box.width, lessThanOrEqualTo(2000));
     final inner = tester.getSize(
-      find.descendant(
-        of: find.byType(PagePad),
-        matching: find.byType(ConstrainedBox),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(PagePad),
+            matching: find.byType(ConstrainedBox),
+          )
+          .first,
     );
     expect(inner.width, 1040);
   });
